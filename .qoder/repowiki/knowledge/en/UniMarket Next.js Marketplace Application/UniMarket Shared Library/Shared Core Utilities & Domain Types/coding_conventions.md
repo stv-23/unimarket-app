@@ -1,0 +1,5 @@
+- Long-lived singletons (e.g. Prisma client) are attached to `globalThis` under a dedicated key and conditionally cached only when `NODE_ENV !== 'production'`.
+- Environment-sensitive behavior is gated on `process.env.NODE_ENV === 'development'` rather than hard-coded booleans.
+- React hooks live in their own files and begin with the `"use client"` directive to mark them as client-only.
+- Domain DTOs are declared as standalone TypeScript `interface`s in `types.ts` and kept free of sensitive fields such as password hashes.
+- Server-side push notification logic is exposed through a barrel file (`pushNotifications.ts`) that re-exports functions and types from `./services/push.service` instead of importing the service directly.

@@ -4,13 +4,66 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { signSessionToken } from "@/lib/auth/jwt";
 import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "@/lib/http/errors";
 import { env } from "@/lib/config/env";
-import { sendPasswordResetEmail } from "./email.service";
+import { isEmailDeliveryConfigured, sendPasswordResetEmail } from "./email.service";
 import { deleteCloudinaryImageByUrl } from "./media.service";
 import { PUBLIC_USER_SELECT } from "./user.service";
 import type { User } from "@/lib/types";
 
 function hashResetToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
+}
+
+export interface PasswordResetRequestHints {
+  /** Origin header sent by browsers on same-origin POST requests. */
+  origin?: string;
+  /** Host header (or x-forwarded-host) of the incoming request. */
+  host?: string;
+  /** Protocol advertised via x-forwarded-proto (defaults to https in production). */
+  protocol?: string;
+}
+
+function isLoopbackHost(hostname: string): boolean {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname === "[::1]"
+  );
+}
+
+function parseHttpOrigin(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Builds the base URL for password reset links.
+ * In production the configured public URL wins to avoid leaking reset tokens to
+ * attacker-controlled Origin/Host headers; in development the host the app is
+ * actually served on is preferred so the link opens on the right port/host.
+ */
+function resolveAppBaseUrl(hints: PasswordResetRequestHints = {}): string {
+  const configured = env.appUrl.replace(/\/$/, "");
+  const origin = parseHttpOrigin(hints.origin);
+  const host = hints.host?.split(",")[0]?.trim();
+  const protocol = hints.protocol?.split(",")[0]?.trim() || (env.isProduction ? "https" : "http");
+  const hostBase = host ? parseHttpOrigin(`${protocol}://${host}`) : null;
+
+  if (env.isProduction) {
+    const configuredOrigin = parseHttpOrigin(configured);
+    if (configuredOrigin && !isLoopbackHost(new URL(configuredOrigin).hostname)) {
+      return configuredOrigin;
+    }
+    return hostBase ?? origin ?? configured;
+  }
+
+  return origin ?? hostBase ?? configured;
 }
 
 export interface RegisterUserInput {
@@ -69,12 +122,20 @@ export async function authenticateUser(
   return { user: safeUser, token };
 }
 
-export async function requestPasswordReset(emailInput: string, requestOrigin?: string): Promise<void> {
+export interface PasswordResetRequestResult {
+  /** Present only outside production when the email could not actually be delivered. */
+  devResetUrl?: string;
+}
+
+export async function requestPasswordReset(
+  emailInput: string,
+  hints: PasswordResetRequestHints = {}
+): Promise<PasswordResetRequestResult> {
   const email = emailInput.toLowerCase().trim();
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
 
   // Silently succeed to prevent user enumeration
-  if (!user) return;
+  if (!user) return {};
 
   const rawToken = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashResetToken(rawToken);
@@ -91,10 +152,31 @@ export async function requestPasswordReset(emailInput: string, requestOrigin?: s
     }),
   ]);
 
-  const baseUrl = (requestOrigin || env.appUrl).replace(/\/$/, "");
+  const baseUrl = resolveAppBaseUrl(hints);
   const resetUrl = `${baseUrl}/auth/reset-password?token=${encodeURIComponent(rawToken)}`;
 
-  await sendPasswordResetEmail(email, resetUrl);
+  let delivered = false;
+  if (isEmailDeliveryConfigured()) {
+    try {
+      await sendPasswordResetEmail(email, resetUrl);
+      delivered = true;
+    } catch (error) {
+      // Keep the endpoint response generic to prevent account enumeration and
+      // surface delivery problems only in server logs.
+      console.error("Failed to dispatch password reset email:", error);
+    }
+  } else if (env.isProduction) {
+    console.error("Password reset email could not be sent: no email provider is configured");
+  }
+
+  if (!delivered) {
+    console.info("[Auth] Password reset link for", email, "->", resetUrl);
+    if (!env.isProduction) {
+      return { devResetUrl: resetUrl };
+    }
+  }
+
+  return {};
 }
 
 export async function resetPasswordWithToken(rawToken: string, newPassword: string): Promise<void> {

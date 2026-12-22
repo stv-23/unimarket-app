@@ -1,11 +1,19 @@
 import { z } from "zod";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MESSAGES,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PATTERNS,
+} from "./password";
 
 export const strongPasswordSchema = z
   .string()
-  .min(8, "La contraseña debe tener al menos 8 caracteres")
-  .max(128, "La contraseña es demasiado larga")
-  .regex(/[A-Za-z]/, "La contraseña debe incluir al menos una letra")
-  .regex(/\d/, "La contraseña debe incluir al menos un número");
+  .min(PASSWORD_MIN_LENGTH, PASSWORD_MESSAGES.tooShort)
+  .max(PASSWORD_MAX_LENGTH, PASSWORD_MESSAGES.tooLong)
+  .regex(PASSWORD_PATTERNS.uppercase, PASSWORD_MESSAGES.uppercase)
+  .regex(PASSWORD_PATTERNS.lowercase, PASSWORD_MESSAGES.lowercase)
+  .regex(PASSWORD_PATTERNS.number, PASSWORD_MESSAGES.number)
+  .regex(PASSWORD_PATTERNS.special, PASSWORD_MESSAGES.special);
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Correo electrónico inválido"),

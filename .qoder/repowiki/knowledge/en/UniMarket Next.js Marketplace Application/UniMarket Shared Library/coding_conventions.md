@@ -1,0 +1,4 @@
+- Server-side utilities are exported from `lib/prisma.ts` as a global singleton cached on `globalThis` to reuse the Prisma connection pool.
+- Domain DTOs live in `lib/types.ts` and are imported by services, validators, and route handlers instead of being redefined per layer.
+- Client-only React hooks are prefixed with `use` and begin with the `'use client'` directive.
+- Push notification functionality is exposed through a thin barrel (`lib/pushNotifications.ts`) that re-exports the underlying `services/push.service` implementation.

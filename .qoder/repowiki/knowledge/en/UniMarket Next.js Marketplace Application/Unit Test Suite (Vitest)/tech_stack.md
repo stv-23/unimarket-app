@@ -1,0 +1,1 @@
+Vitest (`describe`, `it`, `expect`, `beforeAll`, `beforeEach`, `vi.hoisted`, `vi.mock`) as the test runner and mocking framework.

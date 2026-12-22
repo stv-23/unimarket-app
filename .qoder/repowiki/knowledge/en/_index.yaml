@@ -1,0 +1,114 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: en-US
+branch: main
+nodes_managed: true
+exported_at: "2026-12-21T23:31:13Z"
+modules:
+    "":
+        dir_name: UniMarket Next.js Marketplace Application
+        title: UniMarket Next.js Marketplace Application
+        scope:
+            - README.md
+            - .gitignore
+            - next.config.ts
+            - package.json
+            - tsconfig.json
+            - eslint.config.mjs
+            - postcss.config.mjs
+            - vitest.config.ts
+            - env.example
+            - proxy.ts
+            - DEPLOYMENT_INSTRUCTIONS.md
+            - SECURITY.md
+            - LICENSE
+            - package-lock.json
+        source_files: []
+        children:
+            - app_pages
+            - components
+            - database
+            - docs
+            - lib
+            - tests
+        depends_on: []
+        related_to: []
+    app_pages:
+        dir_name: Next.js App Shell & Landing Page
+        title: Next.js App Shell & Landing Page
+        scope:
+            - app/layout.tsx
+            - app/page.tsx
+            - app/globals.css
+            - app/manifest.ts
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: components
+    components:
+        dir_name: React UI Components & Context Providers
+        title: React UI Components & Context Providers
+        scope:
+            - components/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: app_pages
+            - path: database
+            - path: lib/core
+    database:
+        dir_name: Prisma Data Layer & Schema
+        title: Prisma Data Layer & Schema
+        scope:
+            - prisma/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: components
+            - path: lib/core
+    docs:
+        dir_name: UniMarket Project Documentation
+        title: UniMarket Project Documentation
+        scope:
+            - docs/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    lib:
+        dir_name: UniMarket Shared Library
+        title: UniMarket Shared Library
+        scope:
+            - lib/
+        source_files: []
+        children:
+            - lib/core
+        depends_on: []
+        related_to: []
+    lib/core:
+        dir_name: Shared Core Utilities & Domain Types
+        title: Shared Core Utilities & Domain Types
+        scope:
+            - lib/prisma.ts
+            - lib/pushNotifications.ts
+            - lib/types.ts
+            - lib/useDebouncedValue.ts
+            - lib/useNotifications.ts
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: components
+            - path: database
+    tests:
+        dir_name: Unit Test Suite (Vitest)
+        title: Unit Test Suite (Vitest)
+        scope:
+            - tests/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []

@@ -1,0 +1,1 @@
+Defines the PostgreSQL data model, Prisma client generator configuration, and an initial seed script for the Unimarket marketplace application.

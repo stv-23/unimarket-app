@@ -1,0 +1,1 @@
+Prisma ORM targeting PostgreSQL; migrations are SQL files managed by Prisma's migration system; seeding uses the generated `@prisma/client` TypeScript client.

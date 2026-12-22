@@ -1,0 +1,14 @@
+schema_version: 1
+module_path: lib/core
+title: Shared Core Utilities & Domain Types
+scope:
+    - lib/prisma.ts
+    - lib/pushNotifications.ts
+    - lib/types.ts
+    - lib/useDebouncedValue.ts
+    - lib/useNotifications.ts
+source_files: []
+depends_on: []
+related_to:
+    - path: components
+    - path: database

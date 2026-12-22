@@ -1,6 +1,6 @@
 # UniMarket
 
-**UniMarket** es una plataforma de marketplace universitario construida con **Next.js 16**, **React 19**, **TypeScript**, **Tailwind CSS v4** y **Prisma (PostgreSQL)**, diseñada con enfoque en **alta cohesión, bajo acoplamiento, seguridad defensiva y experiencia de usuario moderna**.
+**UniMarket** es una plataforma de marketplace universitario construida con **Next.js 16**, **React 19**, **TypeScript**, **Tailwind CSS v4** y **Prisma (SQLite)**, diseñada con enfoque en **alta cohesión, bajo acoplamiento, seguridad defensiva y experiencia de usuario moderna**.
 
 ---
 
@@ -10,7 +10,7 @@
 - **Perfiles de Vendedor (`/users/[id]`, `/profile`)**: Vista pública de vendedores, historial de compras/ventas, publicaciones activas y limpieza automática de imágenes huérfanas en Cloudinary.
 - **Mensajería en Tiempo Real (`/chat`)**: Conversaciones 1 a 1 con streaming **Server-Sent Events (SSE)**, contexto automático del producto consultado, conteo de no leídos y alertas Web Push.
 - **Asistente de Soporte IA (`/ai-support`)**: Chat en streaming impulsado por `@ai-sdk/react` y Google Gemini (`gemini-2.5-flash`) con respaldo local automático, protegido por autenticación y límite de peticiones.
-- **PWA Instalable**: Soporte de Service Worker (`public/sw.js`), manifiesto (`app/manifest.ts`) y notificaciones push.
+- **PWA Instalable**: Manifiesto (`app/manifest.ts`) con iconos `any`/`maskable`, Service Worker (`public/sw.js`) con caché offline y página de respaldo (`/offline`), notificaciones push y aviso de instalación.
 - **Seguridad Integral**: Cookies `HttpOnly`, verificación JWT en Edge Proxy (`proxy.ts`), validación con Zod, protección contra XSS e IDOR, rate limiting y cabeceras HTTP de seguridad.
 
 ---
@@ -53,10 +53,10 @@ unimarket/
 
 - **Framework**: Next.js 16 (App Router) + React 19 + TypeScript 5
 - **Estilos**: Tailwind CSS v4 + Geist Fonts + Sonner Toasts
-- **Base de datos**: PostgreSQL + Prisma ORM 6
+- **Base de datos**: SQLite + Prisma ORM 6 (`prisma/dev.db`)
 - **Validación**: Zod v4
 - **Seguridad**: `bcryptjs` (12 rondas), `jsonwebtoken` + Web Crypto HS256, cabeceras CSP/HSTS
-- **Integraciones**: Cloudinary (imágenes), Resend (correos), Web Push (`web-push`), Vercel AI SDK + OpenAI
+- **Integraciones**: Cloudinary (imágenes), SMTP con Nodemailer (correos, con Resend como respaldo opcional), Web Push (`web-push`), Vercel AI SDK + OpenAI
 
 ---
 
@@ -80,7 +80,7 @@ unimarket/
    ```
    *(Opcional) Poblar categorías iniciales:*
    ```bash
-   npx tsx prisma/seed.ts
+   npm run db:seed
    ```
 
 4. **Ejecutar en desarrollo**:

@@ -497,7 +497,9 @@ export default function ProductDetailClient({ initialProduct }: ProductDetailCli
             : confirmAction === "order"
               ? "¿Confirmar reserva de compra?"
               : confirmAction === "cancel_order"
-                ? "¿Quitar esta reserva?"
+                ? isOwner
+                  ? "¿Liberar esta reserva?"
+                  : "¿Quitar esta reserva?"
                 : "¿Marcar como vendido?"
         }
         description={
@@ -506,7 +508,9 @@ export default function ProductDetailClient({ initialProduct }: ProductDetailCli
             : confirmAction === "order"
               ? `Se registrará tu reserva por ${formatCurrency(product.price)} y se notificará de inmediato a ${product.seller.name}.`
               : confirmAction === "cancel_order"
-                ? "La reserva se cancelará, el producto volverá a mostrarse como disponible y se notificará a la otra parte."
+                ? isOwner
+                  ? "La reserva se cancelará, el producto volverá a mostrarse como disponible y se notificará al comprador."
+                  : "La reserva se cancelará, el producto volverá a mostrarse como disponible y se notificará al vendedor."
                 : "El producto aparecerá como vendido y los demás estudiantes ya no podrán reservarlo."
         }
         confirmLabel={
@@ -567,6 +571,7 @@ export default function ProductDetailClient({ initialProduct }: ProductDetailCli
                   </label>
                   <input
                     type="number"
+                    inputMode="decimal"
                     required
                     min="0.01"
                     max="1000000"

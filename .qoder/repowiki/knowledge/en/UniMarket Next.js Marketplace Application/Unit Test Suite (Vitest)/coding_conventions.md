@@ -1,0 +1,6 @@
+- Tests are organized per concern into one file (`auth`, `http`, `services`, `validation`) using a top-level `describe` block naming the feature area.
+- Environment-dependent secrets are seeded once per suite via `beforeAll` setting `process.env.JWT_SECRET` / `JWT_EXPIRES_IN` rather than per-test.
+- Domain services are loaded lazily with `await import("@/lib/services/*.service")` inside each `it` after `vi.mock` calls have been registered.
+- Prisma access is replaced with a hand-rolled mock object created via `vi.hoisted`, with `vi.clearAllMocks()` in `beforeEach` between scenarios.
+- Business-rule violations are asserted by expecting specific error types (`ForbiddenError`, `ValidationError`, `ConflictError`, `RateLimitError`) thrown or rejected.
+- External side effects (push notifications, media deletion) are verified through `expect(...).toHaveBeenCalledWith(expect.objectContaining({...}))` against the `vi.fn()` spies.

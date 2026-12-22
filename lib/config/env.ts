@@ -14,6 +14,22 @@ function optionalEnv(name: string, fallback = ""): string {
   return process.env[name]?.trim() || fallback;
 }
 
+// Sample values shipped in env.example must never be treated as real credentials.
+const PLACEHOLDER_MARKERS = [
+  "placeholder",
+  "tu_correo",
+  "tu_contrasena",
+  "tu_contraseña",
+  "reemplaza_con",
+  "changeme",
+];
+
+function looksLikePlaceholder(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return true;
+  return PLACEHOLDER_MARKERS.some((marker) => normalized.includes(marker));
+}
+
 export const env = {
   get nodeEnv(): string {
     return optionalEnv("NODE_ENV", "development");
@@ -33,10 +49,39 @@ export const env = {
     return optionalEnv("NEXT_PUBLIC_APP_URL", optionalEnv("APP_URL", "http://localhost:3000"));
   },
   get resendApiKey(): string {
-    return optionalEnv("RESEND_API_KEY");
+    const key = optionalEnv("RESEND_API_KEY");
+    return looksLikePlaceholder(key) ? "" : key;
   },
   get resendFromEmail(): string {
     return optionalEnv("RESEND_FROM_EMAIL", "UniMarket <onboarding@resend.dev>");
+  },
+  get smtp(): {
+    host: string;
+    port: number;
+    secure: boolean;
+    user: string;
+    pass: string;
+    from: string;
+    isConfigured: boolean;
+  } {
+    const host = optionalEnv("SMTP_HOST");
+    const user = optionalEnv("SMTP_USER");
+    const pass = optionalEnv("SMTP_PASS");
+    const rawPort = optionalEnv("SMTP_PORT", "587");
+    const parsedPort = Number(rawPort);
+    const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 587;
+    const secure = optionalEnv("SMTP_SECURE", port === 465 ? "true" : "false") === "true";
+    const from = optionalEnv("SMTP_FROM", user ? `UniMarket <${user}>` : "");
+    const hasPlaceholder = [host, user, pass, from].some(looksLikePlaceholder);
+    return {
+      host,
+      port,
+      secure,
+      user,
+      pass,
+      from,
+      isConfigured: Boolean(host && user && pass && from) && !hasPlaceholder,
+    };
   },
   get cloudinary(): { cloudName: string; apiKey: string; apiSecret: string; isConfigured: boolean } {
     const cloudName = optionalEnv("CLOUDINARY_CLOUD_NAME");

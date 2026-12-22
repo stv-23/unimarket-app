@@ -16,10 +16,46 @@ describe("Zod validation schemas", () => {
     });
     expect(weak.success).toBe(false);
 
+    const missingUppercase = registerSchema.safeParse({
+      name: "Ana",
+      email: "ana@uni.edu",
+      password: "password1!",
+      termsAccepted: true,
+      cookiePolicyAccepted: true,
+    });
+    expect(missingUppercase.success).toBe(false);
+
+    const missingLowercase = registerSchema.safeParse({
+      name: "Ana",
+      email: "ana@uni.edu",
+      password: "PASSWORD1!",
+      termsAccepted: true,
+      cookiePolicyAccepted: true,
+    });
+    expect(missingLowercase.success).toBe(false);
+
+    const missingNumber = registerSchema.safeParse({
+      name: "Ana",
+      email: "ana@uni.edu",
+      password: "Password!",
+      termsAccepted: true,
+      cookiePolicyAccepted: true,
+    });
+    expect(missingNumber.success).toBe(false);
+
+    const missingSpecial = registerSchema.safeParse({
+      name: "Ana",
+      email: "ana@uni.edu",
+      password: "Password1",
+      termsAccepted: true,
+      cookiePolicyAccepted: true,
+    });
+    expect(missingSpecial.success).toBe(false);
+
     const valid = registerSchema.safeParse({
       name: "Ana García",
       email: "ANA@UNI.EDU",
-      password: "Password1",
+      password: "Password1!",
       termsAccepted: true,
       cookiePolicyAccepted: true,
     });

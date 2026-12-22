@@ -12,16 +12,28 @@ export default function InstallPrompt() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (isStandalone) return;
+
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
       setIsVisible(true);
     };
 
+    const installedHandler = () => {
+      setDeferredPrompt(null);
+      setIsVisible(false);
+    };
+
     window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", installedHandler);
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", installedHandler);
     };
   }, []);
 
@@ -48,6 +60,7 @@ export default function InstallPrompt() {
     <button
       onClick={handleInstallClick}
       className="fixed bottom-4 right-4 z-50 px-6 py-3 bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-primary/90 transition-all transform hover:scale-105 font-medium flex items-center gap-2"
+      style={{ bottom: "max(1rem, env(safe-area-inset-bottom))" }}
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

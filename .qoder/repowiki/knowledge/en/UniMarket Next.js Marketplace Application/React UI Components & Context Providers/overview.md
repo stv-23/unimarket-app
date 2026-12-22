@@ -1,0 +1,1 @@
+Reusable React components, layout shell (Navbar, UserSidebar), and React Context providers (auth, favorites) that compose the UniMarket client-side UI on top of Next.js app router.

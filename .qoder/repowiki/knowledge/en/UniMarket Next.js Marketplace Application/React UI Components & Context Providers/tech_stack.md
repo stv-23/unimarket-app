@@ -1,0 +1,1 @@
+Next.js App Router client components (`"use client"`), React Context + `useSyncExternalStore` for favorites, Tailwind CSS utility classes, `sonner` for toast notifications, raw `fetch` against `/api/*` route handlers, and the native `beforeinstallprompt` event for PWA installation.

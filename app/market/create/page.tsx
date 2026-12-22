@@ -143,6 +143,7 @@ export default function CreateProductPage() {
             required
             minLength={3}
             maxLength={120}
+            enterKeyHint="next"
             value={form.title}
             onChange={handleChange}
             className="w-full bg-input border border-border rounded-xl py-3 px-4 text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
@@ -162,6 +163,8 @@ export default function CreateProductPage() {
               <input
                 id="price"
                 type="number"
+                inputMode="decimal"
+                enterKeyHint="next"
                 name="price"
                 required
                 min="0.01"

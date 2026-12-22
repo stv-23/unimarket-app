@@ -20,7 +20,7 @@ Todos los endpoints devuelven JSON. En caso de error, el formato estándar es:
 | `POST` | `/api/auth/login` | Pública | Autentica credenciales y establece cookie `unimarket_token`. |
 | `POST` | `/api/auth/logout` | Pública | Expira la cookie de sesión inmediatamente. |
 | `GET` | `/api/auth/me` | Requerida | Devuelve el perfil del usuario autenticado (sin `password`). |
-| `POST` | `/api/auth/forgot-password` | Pública | Genera token seguro de 1 hora y envía enlace de recuperación vía Resend. |
+| `POST` | `/api/auth/forgot-password` | Pública | Genera token seguro de 1 hora y envía enlace de recuperación por correo (SMTP con Nodemailer; Resend como respaldo). |
 | `POST` | `/api/auth/reset-password` | Pública | Valida el token y actualiza la contraseña. |
 | `POST` | `/api/auth/send-code` | Pública | Genera código OTP de 6 dígitos en servidor y lo envía por correo con cookie HMAC. |
 | `POST` | `/api/auth/verify-code` | Pública | Verifica el código OTP contra la cookie HMAC en tiempo constante. |
@@ -70,7 +70,8 @@ Todos los endpoints devuelven JSON. En caso de error, el formato estándar es:
 | Método | Ruta | Auth | Descripción |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/orders` | Requerida | Devuelve `{ purchases, sales }` del usuario autenticado. |
-| `POST` | `/api/orders` | Requerida | Reserva/compra atómicamente un producto disponible y lo marca como vendido. |
+| `POST` | `/api/orders` | Requerida | Reserva/compra atómicamente un producto disponible, lo marca como vendido y notifica al vendedor (chat + Web Push). |
+| `DELETE` | `/api/orders/[id]` | Requerida | Cancela una reserva existente (comprador o vendedor), libera el producto y notifica a la otra parte. |
 | `GET` | `/api/users/[id]` | Pública | Devuelve perfil público del vendedor (sin `email`) junto con sus publicaciones y conteos. |
 | `POST` | `/api/reports` | Requerida | Envía un reporte de publicación sospechosa o prohibida con rate limiting. |
 

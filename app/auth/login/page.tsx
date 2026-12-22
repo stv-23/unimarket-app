@@ -5,7 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { IconEye, IconEyeOff, IconShoppingBag } from "@/components/ui/Icons";
+import FieldError from "@/components/ui/FieldError";
+import MissingRequirements from "@/components/ui/MissingRequirements";
+import PasswordField from "@/components/ui/PasswordField";
+import { IconShoppingBag } from "@/components/ui/Icons";
+import { fieldInputClass, validateEmailField } from "@/lib/validation/form";
 
 function getSafeRedirect(target: string | null): string {
   if (!target || !target.startsWith("/") || target.startsWith("//")) {
@@ -20,19 +24,45 @@ function LoginForm() {
   const { refreshUser } = useAuth();
 
   const [form, setForm] = useState({ email: "", password: "" });
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [touched, setTouched] = useState({ email: false, password: false });
+  const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const emailError = validateEmailField(form.email);
+  const passwordError = form.password.length === 0 ? "La contraseña es obligatoria" : null;
+
+  const visibleEmailError = touched.email || submitted ? emailError : null;
+  const visiblePasswordError = touched.password || submitted ? passwordError : null;
+
+  const missing: string[] = [];
+  if (emailError) {
+    missing.push(form.email.trim() ? "Un correo electrónico válido" : "Ingresa tu correo electrónico");
+  }
+  if (passwordError) {
+    missing.push("Ingresa tu contraseña");
+  }
+  const isValid = missing.length === 0;
+
+  const handleEmailChange = (value: string) => {
+    setForm((prev) => ({ ...prev, email: value }));
+    setTouched((prev) => ({ ...prev, email: true }));
+    setServerError("");
+  };
+
+  const handlePasswordChange = (value: string) => {
+    setForm((prev) => ({ ...prev, password: value }));
+    setTouched((prev) => ({ ...prev, password: true }));
+    setServerError("");
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
-    setLoading(true);
+    setSubmitted(true);
+    setServerError("");
+    if (!isValid) return;
 
+    setLoading(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -42,7 +72,7 @@ function LoginForm() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || "Credenciales incorrectas");
+        setServerError(data.error || "Credenciales incorrectas");
         return;
       }
 
@@ -52,80 +82,78 @@ function LoginForm() {
       router.push(redirectTo);
       router.refresh();
     } catch {
-      setError("Error de conexión con el servidor");
+      setServerError("Error de conexión con el servidor");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="flex flex-col items-center justify-center min-h-[calc(100vh-64px)] px-4 py-12">
-      <div className="w-full max-w-md bg-card p-8 rounded-2xl shadow-2xl border border-border">
-        <div className="text-center mb-7">
-          <div className="w-12 h-12 rounded-xl bg-primary/15 border border-primary/25 text-primary flex items-center justify-center mx-auto mb-3">
-            <IconShoppingBag className="w-6 h-6" />
+    <main className="flex min-h-[calc(100vh-64px)] flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-2xl">
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-primary/25 bg-primary/15 text-primary">
+            <IconShoppingBag className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-extrabold text-foreground">Iniciar sesión</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="mt-1 text-sm text-muted-foreground">
             Accede a tu cuenta universitaria de UniMarket
           </p>
         </div>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <form className="space-y-4" onSubmit={handleSubmit} noValidate>
           <div>
-            <label htmlFor="email" className="block text-xs font-medium text-muted-foreground mb-1.5">
+            <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-muted-foreground">
               Correo electrónico
             </label>
             <input
               id="email"
               name="email"
               type="email"
-              required
+              inputMode="email"
               autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="next"
               placeholder="tu@universidad.edu"
               value={form.email}
-              onChange={handleChange}
-              className="w-full p-3 bg-input border border-border rounded-xl text-sm text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              onChange={(e) => handleEmailChange(e.target.value)}
+              onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
+              disabled={loading}
+              aria-invalid={Boolean(visibleEmailError)}
+              aria-describedby={visibleEmailError ? "email-error" : undefined}
+              className={fieldInputClass(Boolean(visibleEmailError))}
             />
+            <FieldError id="email-error" message={visibleEmailError} />
           </div>
 
-          <div>
-            <label htmlFor="password" className="block text-xs font-medium text-muted-foreground mb-1.5">
-              Contraseña
-            </label>
-            <div className="relative">
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                required
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={form.password}
-                onChange={handleChange}
-                className="w-full p-3 pr-10 bg-input border border-border rounded-xl text-sm text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
-              >
-                {showPassword ? <IconEyeOff className="w-4 h-4" /> : <IconEye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
+          <PasswordField
+            id="password"
+            label="Contraseña"
+            value={form.password}
+            onChange={handlePasswordChange}
+            onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
+            error={visiblePasswordError}
+            placeholder="••••••••"
+            autoComplete="current-password"
+            disabled={loading}
+          />
 
-          {error && (
-            <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium text-center">
-              {error}
+          <MissingRequirements items={missing} />
+
+          {serverError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-center text-xs font-medium text-destructive"
+            >
+              {serverError}
             </div>
           )}
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full bg-primary text-primary-foreground p-3 rounded-xl font-bold text-sm hover:bg-blue-600 transition-colors shadow-lg shadow-blue-950/40 disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={loading || !isValid}
+            className="w-full rounded-xl bg-primary p-3 text-sm font-bold text-primary-foreground shadow-lg shadow-blue-950/40 transition-colors hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Ingresando..." : "Iniciar sesión"}
           </button>
@@ -134,15 +162,15 @@ function LoginForm() {
         <div className="mt-5 text-center">
           <Link
             href="/auth/forgot-password"
-            className="text-xs text-muted-foreground hover:text-primary transition-colors"
+            className="text-xs text-muted-foreground transition-colors hover:text-primary"
           >
             ¿Olvidaste tu contraseña?
           </Link>
         </div>
 
-        <div className="mt-4 pt-4 border-t border-border text-center text-sm">
+        <div className="mt-4 border-t border-border pt-4 text-center text-sm">
           <span className="text-muted-foreground">¿No tienes cuenta? </span>
-          <Link href="/auth/register" className="text-primary hover:underline font-semibold">
+          <Link href="/auth/register" className="font-semibold text-primary hover:underline">
             Regístrate
           </Link>
         </div>

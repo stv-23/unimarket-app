@@ -1,0 +1,21 @@
+schema_version: 1
+module_path: ""
+title: UniMarket Next.js Marketplace Application
+scope:
+    - README.md
+    - .gitignore
+    - next.config.ts
+    - package.json
+    - tsconfig.json
+    - eslint.config.mjs
+    - postcss.config.mjs
+    - vitest.config.ts
+    - env.example
+    - proxy.ts
+    - DEPLOYMENT_INSTRUCTIONS.md
+    - SECURITY.md
+    - LICENSE
+    - package-lock.json
+source_files: []
+depends_on: []
+related_to: []

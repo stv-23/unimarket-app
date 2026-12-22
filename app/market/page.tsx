@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import { useFavorites } from "@/components/providers/FavoritesProvider";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import type { Category, Product } from "@/lib/types";
 import {
   IconHeart,
@@ -18,7 +19,9 @@ export default function MarketPage() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const debouncedSearch = useDebouncedValue(searchInput, 350);
+  const isSearchPending = searchInput.trim() !== debouncedSearch.trim();
   const [selectedCategory, setSelectedCategory] = useState("");
   const [statusFilter, setStatusFilter] = useState<"available" | "all">("available");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -36,7 +39,10 @@ export default function MarketPage() {
   }, []);
 
   useEffect(() => {
+    if (isSearchPending) return;
+
     const controller = new AbortController();
+    let active = true;
 
     const fetchProducts = async () => {
       setLoading(true);
@@ -47,14 +53,17 @@ export default function MarketPage() {
           sort,
           status: statusFilter,
         });
-        if (search.trim()) params.set("search", search.trim());
+        const term = debouncedSearch.trim();
+        if (term) params.set("search", term);
         if (selectedCategory) params.set("categoryId", selectedCategory);
 
         const res = await fetch(`/api/products?${params.toString()}`, {
           signal: controller.signal,
         });
+        if (!active) return;
         if (res.ok) {
           const data = await res.json();
+          if (!active) return;
           setProducts(data.products ?? []);
           setTotalPages(data.metadata?.totalPages ?? 1);
           setTotalItems(data.metadata?.total ?? 0);
@@ -64,19 +73,32 @@ export default function MarketPage() {
           console.error("Error fetching products:", err);
         }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    const timer = setTimeout(fetchProducts, 250);
+    fetchProducts();
     return () => {
-      clearTimeout(timer);
+      active = false;
       controller.abort();
     };
-  }, [search, selectedCategory, statusFilter, sort, page, onlyFavorites]);
+  }, [
+    debouncedSearch,
+    isSearchPending,
+    selectedCategory,
+    statusFilter,
+    sort,
+    page,
+    onlyFavorites,
+  ]);
 
   const handleFilterChange = (updater: () => void) => {
     updater();
+    setPage(1);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchInput(value);
     setPage(1);
   };
 
@@ -128,16 +150,19 @@ export default function MarketPage() {
         <div className="relative">
           <IconSearch className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
-            type="text"
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
             placeholder="Buscar libros, laptops, tutorías..."
-            value={search}
-            onChange={(e) => handleFilterChange(() => setSearch(e.target.value))}
+            value={searchInput}
+            onChange={(e) => handleSearchChange(e.target.value)}
             className="w-full bg-input border border-border rounded-xl pl-10 pr-9 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
           />
-          {search && (
+          {searchInput && (
             <button
               type="button"
-              onClick={() => handleFilterChange(() => setSearch(""))}
+              onClick={() => handleSearchChange("")}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
               aria-label="Limpiar búsqueda"
             >
@@ -250,12 +275,12 @@ export default function MarketPage() {
               : "Prueba cambiando los filtros de búsqueda o sé el primero en publicar en esta categoría."}
           </p>
           <div className="mt-6 flex justify-center gap-3">
-            {(search || selectedCategory || onlyFavorites) && (
+            {(searchInput || selectedCategory || onlyFavorites) && (
               <button
                 type="button"
                 onClick={() =>
                   handleFilterChange(() => {
-                    setSearch("");
+                    setSearchInput("");
                     setSelectedCategory("");
                     setOnlyFavorites(false);
                   })

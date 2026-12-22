@@ -38,9 +38,11 @@ export async function listProducts(
 
   if (params.search && params.search.trim().length > 0) {
     const term = params.search.trim();
+    // SQLite's LIKE (used by `contains`) is already case-insensitive for ASCII,
+    // and the Prisma SQLite connector does not support `mode: "insensitive"`.
     where.OR = [
-      { title: { contains: term, mode: "insensitive" } },
-      { description: { contains: term, mode: "insensitive" } },
+      { title: { contains: term } },
+      { description: { contains: term } },
     ];
   }
 

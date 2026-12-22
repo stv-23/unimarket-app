@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: components
+title: React UI Components & Context Providers
+scope:
+    - components/
+source_files: []
+depends_on: []
+related_to:
+    - path: app_pages
+    - path: database
+    - path: lib/core

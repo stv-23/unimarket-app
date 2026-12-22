@@ -1,0 +1,3 @@
+- Endpoint tables in `API.md` consistently list Method | Route | Auth | Description columns for every API surface.
+- Error responses follow a uniform JSON shape with `error`, `message`, and `code` fields enumerated per section.
+- Security controls are described with explicit algorithm/parameter names (HS256, bcryptjs 12 rounds, SHA-256 digest, HMAC-SHA256, `timingSafeEqual`) rather than generic statements.

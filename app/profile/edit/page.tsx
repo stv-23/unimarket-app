@@ -206,6 +206,8 @@ export default function EditProfilePage() {
             id="name"
             name="name"
             type="text"
+            autoComplete="name"
+            autoCapitalize="words"
             required
             minLength={2}
             maxLength={80}
@@ -221,6 +223,8 @@ export default function EditProfilePage() {
           </label>
           <input
             type="email"
+            inputMode="email"
+            autoComplete="email"
             disabled
             value={user.email}
             className="w-full px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-muted-foreground text-sm cursor-not-allowed"
@@ -235,6 +239,8 @@ export default function EditProfilePage() {
             id="university"
             name="university"
             type="text"
+            autoComplete="organization"
+            autoCapitalize="words"
             maxLength={120}
             placeholder="Ej: Universidad Nacional"
             value={formData.university}

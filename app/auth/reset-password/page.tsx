@@ -4,6 +4,13 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
+import MissingRequirements from "@/components/ui/MissingRequirements";
+import PasswordField from "@/components/ui/PasswordField";
+import { IconCheckCircle } from "@/components/ui/Icons";
+import {
+  getFailedPasswordRules,
+  getPasswordErrorMessage,
+} from "@/lib/validation/password";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -12,22 +19,48 @@ function ResetPasswordContent() {
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [touched, setTouched] = useState({ password: false, confirm: false });
+  const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
+  const passwordError =
+    password.length === 0 ? "La contraseña es obligatoria" : getPasswordErrorMessage(password);
+  const confirmError =
+    confirmPassword.length === 0
+      ? "Confirma tu contraseña"
+      : confirmPassword !== password
+        ? "Las contraseñas no coinciden"
+        : null;
 
-    if (password !== confirmPassword) {
-      setError("Las contraseñas no coinciden");
-      return;
+  const visiblePasswordError = touched.password || submitted ? passwordError : null;
+  const visibleConfirmError = touched.confirm || submitted ? confirmError : null;
+
+  const missing: string[] = [];
+  if (passwordError) {
+    if (!password) {
+      missing.push("Crea una contraseña segura");
+    } else {
+      getFailedPasswordRules(password).forEach((rule) => {
+        missing.push(`Contraseña: ${rule.label}`);
+      });
     }
+  }
+  if (confirmError) {
+    missing.push(
+      !confirmPassword ? "Confirma tu contraseña" : "Que ambas contraseñas coincidan"
+    );
+  }
+  const isValid = missing.length === 0;
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSubmitted(true);
+    setServerError("");
+    if (!isValid) return;
 
     setLoading(true);
-    setMessage("");
-
     try {
       const res = await fetch("/api/auth/reset-password", {
         method: "POST",
@@ -41,10 +74,10 @@ function ResetPasswordContent() {
         toast.success("Contraseña actualizada");
         setTimeout(() => router.push("/auth/login"), 2000);
       } else {
-        setError(data.error || "Error al restablecer la contraseña");
+        setServerError(data.error || "Error al restablecer la contraseña");
       }
     } catch {
-      setError("Error de conexión con el servidor");
+      setServerError("Error de conexión con el servidor");
     } finally {
       setLoading(false);
     }
@@ -52,15 +85,15 @@ function ResetPasswordContent() {
 
   if (!token) {
     return (
-      <main className="flex flex-col items-center justify-center min-h-[calc(100vh-64px)] px-4 py-12">
-        <div className="bg-card p-8 rounded-2xl shadow-2xl border border-border w-full max-w-md text-center">
-          <h1 className="text-xl font-bold text-destructive mb-2">Enlace inválido</h1>
-          <p className="text-sm text-muted-foreground mb-5">
+      <main className="flex min-h-[calc(100vh-64px)] flex-col items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-2xl">
+          <h1 className="mb-2 text-xl font-bold text-destructive">Enlace inválido</h1>
+          <p className="mb-5 text-sm text-muted-foreground">
             El enlace de recuperación es inválido o ha expirado.
           </p>
           <Link
             href="/auth/forgot-password"
-            className="inline-block bg-primary text-primary-foreground px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-600 transition-colors"
+            className="inline-block rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-blue-600"
           >
             Solicitar nuevo enlace
           </Link>
@@ -69,50 +102,85 @@ function ResetPasswordContent() {
     );
   }
 
+  if (message) {
+    return (
+      <main className="flex min-h-[calc(100vh-64px)] flex-col items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-2xl">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+            <IconCheckCircle className="h-7 w-7" />
+          </div>
+          <h1 className="mb-2 text-xl font-bold text-foreground">Contraseña actualizada</h1>
+          <p className="mb-5 text-sm text-muted-foreground">{message}</p>
+          <Link
+            href="/auth/login"
+            className="inline-block rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-blue-600"
+          >
+            Ir a iniciar sesión
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="flex flex-col items-center justify-center min-h-[calc(100vh-64px)] px-4 py-12">
-      <div className="bg-card p-8 rounded-2xl shadow-2xl border border-border w-full max-w-md">
-        <h1 className="text-2xl font-extrabold text-foreground mb-2 text-center">
+    <main className="flex min-h-[calc(100vh-64px)] flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-2xl">
+        <h1 className="mb-2 text-center text-2xl font-extrabold text-foreground">
           Nueva Contraseña
         </h1>
-        <p className="text-xs text-muted-foreground text-center mb-6">
-          Debe tener al menos 8 caracteres, incluyendo letras y números.
+        <p className="mb-6 text-center text-xs text-muted-foreground">
+          Crea una contraseña segura que cumpla todas las reglas indicadas.
         </p>
 
-        {message && (
-          <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 p-3.5 rounded-xl mb-4 text-xs">
-            {message}
-          </div>
-        )}
-        {error && (
-          <div className="bg-destructive/10 border border-destructive/30 text-destructive p-3.5 rounded-xl mb-4 text-xs">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="password"
-            placeholder="Nueva contraseña"
-            required
-            minLength={8}
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <PasswordField
+            id="new-password"
+            label="Nueva contraseña"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full p-3 bg-input border border-border rounded-xl text-sm text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary outline-none"
+            onChange={(value) => {
+              setPassword(value);
+              setTouched((prev) => ({ ...prev, password: true }));
+              setServerError("");
+            }}
+            onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
+            error={visiblePasswordError}
+            showRules
+            placeholder="Nueva contraseña"
+            autoComplete="new-password"
+            disabled={loading}
           />
-          <input
-            type="password"
-            placeholder="Confirmar contraseña"
-            required
-            minLength={8}
+
+          <PasswordField
+            id="confirm-password"
+            label="Confirmar contraseña"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full p-3 bg-input border border-border rounded-xl text-sm text-foreground placeholder-muted-foreground focus:ring-2 focus:ring-primary outline-none"
+            onChange={(value) => {
+              setConfirmPassword(value);
+              setTouched((prev) => ({ ...prev, confirm: true }));
+              setServerError("");
+            }}
+            onBlur={() => setTouched((prev) => ({ ...prev, confirm: true }))}
+            error={visibleConfirmError}
+            placeholder="Repite tu contraseña"
+            autoComplete="new-password"
+            disabled={loading}
           />
+
+          <MissingRequirements items={missing} />
+
+          {serverError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive"
+            >
+              {serverError}
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={loading}
-            className="w-full bg-primary text-primary-foreground p-3 rounded-xl font-bold text-sm hover:bg-blue-600 transition-colors disabled:opacity-50"
+            disabled={loading || !isValid}
+            className="w-full rounded-xl bg-primary p-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Guardando..." : "Guardar contraseña"}
           </button>

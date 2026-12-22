@@ -1,0 +1,1 @@
+`npm run dev` starts the Next.js dev server; `npm run build` / `npm start` serve production; `npm run lint` runs ESLint; `npm run test` executes Vitest under `tests/**/*.test.ts` using the `@/` alias.

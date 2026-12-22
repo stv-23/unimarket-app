@@ -368,6 +368,8 @@ function ChatContent() {
               >
                 <input
                   type="text"
+                  enterKeyHint="send"
+                  autoComplete="off"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   maxLength={2000}

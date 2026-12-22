@@ -156,7 +156,8 @@ export async function createPurchaseOrder(buyerId: number, productId: number): P
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       data: {
-        url: conversationId ? `/chat?id=${conversationId}` : "/profile",
+        url: conversationId ? `/chat?id=${conversationId}` : `/market/${item.product.id}`,
+        productId: item.product.id,
         ...(conversationId ? { conversationId } : {}),
       },
     }).catch(() => undefined);
@@ -226,6 +227,7 @@ export async function cancelPurchaseOrder(
       badge: "/icons/icon-192.png",
       data: {
         url: conversationId ? `/chat?id=${conversationId}` : `/market/${firstItem.productId}`,
+        productId: firstItem.productId,
         ...(conversationId ? { conversationId } : {}),
       },
     }).catch(() => undefined);

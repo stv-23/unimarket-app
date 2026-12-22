@@ -13,11 +13,16 @@ export async function POST(req: Request) {
     });
 
     const { email } = await parseJsonBody(req, forgotPasswordSchema);
-    const origin = req.headers.get("origin") ?? undefined;
-    await requestPasswordReset(email, origin);
+    const { devResetUrl } = await requestPasswordReset(email, {
+      origin: req.headers.get("origin") ?? undefined,
+      host: req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? undefined,
+      protocol: req.headers.get("x-forwarded-proto") ?? undefined,
+    });
 
     return ok({
       message: "Si el correo existe, recibirás un enlace para restablecer tu contraseña.",
+      // Only present in non-production when no real email provider delivered the message.
+      ...(devResetUrl ? { devResetUrl } : {}),
     });
   } catch (error) {
     return handleApiError(error, "POST /api/auth/forgot-password");

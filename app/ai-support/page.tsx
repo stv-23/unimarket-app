@@ -133,6 +133,9 @@ export default function AISupportPage() {
 
       <form onSubmit={handleSubmit} className="flex gap-2.5">
         <input
+          type="text"
+          enterKeyHint="send"
+          autoComplete="off"
           className="flex-1 bg-input border border-border rounded-full px-5 py-3 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
           value={input}
           onChange={(e) => setInput(e.target.value)}

@@ -1,0 +1,1 @@
+Cross-cutting library that centralizes Prisma client, domain DTOs, React hooks, and push-notification helpers so server routes and client components share one source of truth.

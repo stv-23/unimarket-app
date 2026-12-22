@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -9,8 +9,9 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import ProductCard from "@/components/ProductCard";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import { formatCurrency, formatShortDate } from "@/lib/utils/format";
-import { IconEdit, IconMessage, IconPackage, IconPlusCircle } from "@/components/ui/Icons";
+import { IconEdit, IconMessage, IconPackage, IconPlusCircle, IconX } from "@/components/ui/Icons";
 import type { Order, Product } from "@/lib/types";
 
 export default function ProfilePage() {
@@ -27,6 +28,8 @@ export default function ProfilePage() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  const [orderToCancel, setOrderToCancel] = useState<Order | null>(null);
+  const [isCancellingOrder, setIsCancellingOrder] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -34,26 +37,60 @@ export default function ProfilePage() {
     }
   }, [authLoading, user, router]);
 
-  useEffect(() => {
+  const loadProfileData = useCallback(async () => {
     if (!user) return;
 
-    Promise.all([
-      fetch(`/api/products?sellerId=${user.id}&limit=48`).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/orders").then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(([prodData, ordersData]) => {
-        const products = (prodData?.products ?? []) as Product[];
-        setActiveProducts(products.filter((p) => !p.isSold));
-        setSoldProducts(products.filter((p) => p.isSold));
+    try {
+      const [prodRes, ordersRes] = await Promise.all([
+        fetch(`/api/products?sellerId=${user.id}&limit=48`),
+        fetch("/api/orders"),
+      ]);
+      const prodData = prodRes.ok ? await prodRes.json() : null;
+      const ordersData = ordersRes.ok ? await ordersRes.json() : null;
 
-        if (ordersData) {
-          setPurchases(Array.isArray(ordersData.purchases) ? ordersData.purchases : []);
-          setSalesOrders(Array.isArray(ordersData.sales) ? ordersData.sales : []);
-        }
-      })
-      .catch(() => undefined)
-      .finally(() => setLoadingProducts(false));
+      const products = (prodData?.products ?? []) as Product[];
+      setActiveProducts(products.filter((p) => !p.isSold));
+      setSoldProducts(products.filter((p) => p.isSold));
+
+      if (ordersData) {
+        setPurchases(Array.isArray(ordersData.purchases) ? ordersData.purchases : []);
+        setSalesOrders(Array.isArray(ordersData.sales) ? ordersData.sales : []);
+      }
+    } catch {
+      // Ignore transient network errors
+    } finally {
+      setLoadingProducts(false);
+    }
   }, [user]);
+
+  useEffect(() => {
+    loadProfileData();
+  }, [loadProfileData]);
+
+  const handleCancelReservation = async () => {
+    if (!orderToCancel) return;
+
+    setIsCancellingOrder(true);
+    try {
+      const res = await fetch(`/api/orders/${orderToCancel.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(
+          data.message || "Reserva cancelada. El producto vuelve a estar disponible."
+        );
+        setOrderToCancel(null);
+        await loadProfileData();
+      } else {
+        toast.error(data.error || "No se pudo cancelar la reserva");
+      }
+    } catch {
+      toast.error("Error de conexión al cancelar la reserva");
+    } finally {
+      setIsCancellingOrder(false);
+    }
+  };
 
   const handleDeleteAccount = async () => {
     if (!deletePassword) {
@@ -218,29 +255,43 @@ export default function ProfilePage() {
                   const item = order.items[0];
                   if (!item) return null;
                   return (
-                    <Link
+                    <div
                       key={order.id}
-                      href={`/market/${item.productId}`}
-                      className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 border border-border hover:border-primary/40 transition-colors"
+                      className="flex items-center gap-2 p-3 rounded-xl bg-muted/30 border border-border hover:border-primary/40 transition-colors"
                     >
-                      <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0">
-                        <Image
-                          src={item.product.imageUrl}
-                          alt={item.product.title}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground truncate">
-                          {item.product.title}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Vendedor: {item.product.seller.name} · {formatShortDate(order.createdAt)}
-                        </p>
-                      </div>
-                      <Badge variant="primary">{formatCurrency(order.total)}</Badge>
-                    </Link>
+                      <Link
+                        href={`/market/${item.productId}`}
+                        className="flex items-center gap-3 min-w-0 flex-1"
+                      >
+                        <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0">
+                          <Image
+                            src={item.product.imageUrl}
+                            alt={item.product.title}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-foreground truncate">
+                            {item.product.title}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Vendedor: {item.product.seller.name} · {formatShortDate(order.createdAt)}
+                          </p>
+                        </div>
+                        <Badge variant="primary">{formatCurrency(order.total)}</Badge>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setOrderToCancel(order)}
+                        title="Quitar reserva"
+                        aria-label={`Quitar reserva de ${item.product.title}`}
+                        className="inline-flex items-center gap-1.5 shrink-0 px-2.5 py-2 rounded-lg text-xs font-semibold bg-amber-600/15 border border-amber-500/40 text-amber-300 hover:bg-amber-600 hover:text-white transition-colors"
+                      >
+                        <IconX className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Quitar</span>
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -260,29 +311,43 @@ export default function ProfilePage() {
                   const item = order.items[0];
                   if (!item) return null;
                   return (
-                    <Link
+                    <div
                       key={order.id}
-                      href={`/market/${item.productId}`}
-                      className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 border border-border hover:border-emerald-500/40 transition-colors"
+                      className="flex items-center gap-2 p-3 rounded-xl bg-muted/30 border border-border hover:border-emerald-500/40 transition-colors"
                     >
-                      <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0">
-                        <Image
-                          src={item.product.imageUrl}
-                          alt={item.product.title}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground truncate">
-                          {item.product.title}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Comprador: {order.buyer?.name || "Estudiante"} · {formatShortDate(order.createdAt)}
-                        </p>
-                      </div>
-                      <Badge variant="success">{formatCurrency(order.total)}</Badge>
-                    </Link>
+                      <Link
+                        href={`/market/${item.productId}`}
+                        className="flex items-center gap-3 min-w-0 flex-1"
+                      >
+                        <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0">
+                          <Image
+                            src={item.product.imageUrl}
+                            alt={item.product.title}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-foreground truncate">
+                            {item.product.title}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Comprador: {order.buyer?.name || "Estudiante"} · {formatShortDate(order.createdAt)}
+                          </p>
+                        </div>
+                        <Badge variant="success">{formatCurrency(order.total)}</Badge>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setOrderToCancel(order)}
+                        title="Liberar reserva"
+                        aria-label={`Liberar reserva de ${item.product.title}`}
+                        className="inline-flex items-center gap-1.5 shrink-0 px-2.5 py-2 rounded-lg text-xs font-semibold bg-amber-600/15 border border-amber-500/40 text-amber-300 hover:bg-amber-600 hover:text-white transition-colors"
+                      >
+                        <IconX className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Liberar</span>
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -311,6 +376,29 @@ export default function ProfilePage() {
         </section>
       </main>
 
+      <ConfirmModal
+        open={orderToCancel !== null}
+        title={
+          orderToCancel && orderToCancel.buyerId === user.id
+            ? "¿Quitar esta reserva?"
+            : "¿Liberar esta reserva?"
+        }
+        description={
+          orderToCancel?.buyerId === user.id
+            ? "La reserva se cancelará, el producto volverá a mostrarse como disponible y se notificará al vendedor."
+            : "La reserva se cancelará, el producto volverá a mostrarse como disponible y se notificará al comprador."
+        }
+        confirmLabel={
+          orderToCancel && orderToCancel.buyerId === user.id
+            ? "Sí, quitar reserva"
+            : "Sí, liberar reserva"
+        }
+        variant="danger"
+        loading={isCancellingOrder}
+        onConfirm={handleCancelReservation}
+        onCancel={() => setOrderToCancel(null)}
+      />
+
       {showDeleteModal && (
         <div
           className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
@@ -333,6 +421,7 @@ export default function ProfilePage() {
               <input
                 id="delete-password"
                 type="password"
+                autoComplete="current-password"
                 value={deletePassword}
                 onChange={(e) => setDeletePassword(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-input border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-destructive text-foreground text-sm"
