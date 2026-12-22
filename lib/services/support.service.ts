@@ -133,12 +133,12 @@ function resolveConfiguredModels(): Array<{ name: string; model: LanguageModel }
 
 export function streamSupportResponse(messages: UIMessage[]) {
   const boundedMessages = messages.slice(-20);
-  const modelMessages = convertToModelMessages(boundedMessages);
   const models = resolveConfiguredModels();
   const lastUserText = extractLastUserText(boundedMessages);
 
   return createUIMessageStream({
     execute: async ({ writer }) => {
+      const modelMessages = await convertToModelMessages(boundedMessages);
       const partId = `support-${Date.now()}`;
 
       for (const candidate of models) {

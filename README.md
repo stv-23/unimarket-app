@@ -53,7 +53,7 @@ unimarket/
 
 - **Framework**: Next.js 16 (App Router) + React 19 + TypeScript 5
 - **Estilos**: Tailwind CSS v4 + Geist Fonts + Sonner Toasts
-- **Base de datos**: SQLite + Prisma ORM 6 (`prisma/dev.db`)
+- **Base de datos**: SQLite + Prisma ORM 7 (`@prisma/adapter-better-sqlite3`, base local en `prisma/dev.db`)
 - **Validación**: Zod v4
 - **Seguridad**: `bcryptjs` (12 rondas), `jsonwebtoken` + Web Crypto HS256, cabeceras CSP/HSTS
 - **Integraciones**: Cloudinary (imágenes), SMTP con Nodemailer (correos, con Resend como respaldo opcional), Web Push (`web-push`), Vercel AI SDK + OpenAI

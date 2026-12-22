@@ -13,6 +13,9 @@ jobs:
   verify:
     name: Typecheck, Lint, Build & Audit
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "file:./prisma/ci.db"
+      JWT_SECRET: "ci-placeholder-jwt-secret-not-for-production-32bytes"
 
     steps:
       - name: Checkout repository
@@ -30,6 +33,9 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate
 
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+
       - name: TypeScript typecheck
         run: npx tsc --noEmit
 
@@ -40,9 +46,6 @@ jobs:
         run: npm test
 
       - name: Production build check
-        env:
-          DATABASE_URL: "postgresql://user:pass@localhost:5432/unimarket?schema=public"
-          JWT_SECRET: "ci-placeholder-jwt-secret-not-for-production-32bytes"
         run: npm run build
 
       - name: Dependency vulnerability audit
