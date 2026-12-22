@@ -1,0 +1,1 @@
+Prisma Client with the Better SQLite3 adapter and a global singleton pattern guarded by `NODE_ENV`; Web Push API with VAPID keys fetched from `/api/notifications/vapid-public-key` and subscriptions persisted via `/api/notifications/*` endpoints; Next.js `'use client'` directives for React hooks.

@@ -1,6 +1,6 @@
 schema_version: 1
 module_path: lib/core
-title: Cross-Cutting Shared Primitives (Prisma, Types, Hooks, Push Barrel)
+title: Shared Core Utilities (Prisma, Types, Push Notifications & Hooks)
 scope:
     - lib/prisma.ts
     - lib/pushNotifications.ts

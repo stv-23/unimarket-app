@@ -1,1 +1,0 @@
-Prisma client singleton pattern for DB access; TypeScript interfaces as the shared contract between server services and client-facing DTOs; Next.js `'use client'` directive to separate server vs. client modules; Nodemailer + Resend dual email transport selected via env config.

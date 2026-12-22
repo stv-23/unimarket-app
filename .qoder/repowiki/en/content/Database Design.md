@@ -8,6 +8,10 @@
 - [seed.ts](file://prisma/seed.ts)
 - [env.example](file://env.example)
 - [SECURITY.md](file://docs/SECURITY.md)
+- [prisma.config.ts](file://prisma.config.ts)
+- [lib/prisma.ts](file://lib/prisma.ts)
+- [ci.yml](file://.github/workflows/ci.yml)
+- [package.json](file://package.json)
 </cite>
 
 ## Table of Contents
@@ -25,34 +29,46 @@
 ## Introduction
 This document provides comprehensive data model documentation for the UniMarket database schema. It details entity relationships, field definitions, constraints, indexes, referential integrity rules, and lifecycle management practices. It also covers security considerations, migration strategy, and seeding approaches to support development and production environments.
 
-**Updated** The database has been migrated from PostgreSQL/Prisma to SQLite, simplifying the setup process by eliminating the need for a separate database server installation. All previous Prisma migration files have been consolidated into a single SQLite initialization migration.
+The database has been migrated from PostgreSQL to SQLite using Prisma 7 with the Better SQLite3 adapter, simplifying the setup process by eliminating the need for a separate database server installation. All previous Prisma migration files have been consolidated into a single SQLite initialization migration. The configuration system now uses `prisma.config.ts` for centralized database configuration and implements a singleton pattern for the Prisma client to prevent connection pool exhaustion.
 
 ## Project Structure
 The database schema is defined using Prisma with SQLite as the provider. Migrations are versioned under prisma/migrations, and a seed script initializes default categories. The schema includes core marketplace entities (User, Product, Category), transactional entities (Order, OrderItem), communication entities (Conversation, Message), and push notification subscriptions (PushSubscription).
 
 ```mermaid
 graph TB
-subgraph "Prisma Schema"
-A["schema.prisma"]
-B["migrations/*"]
-C["seed.ts"]
+subgraph "Prisma Configuration"
+A["prisma.config.ts"]
+B["schema.prisma"]
+C["migrations/*"]
+D["seed.ts"]
 end
-subgraph "Runtime"
-D["SQLite Database File"]
+subgraph "Runtime Layer"
+E["lib/prisma.ts"]
+F["@prisma/adapter-better-sqlite3"]
+G["better-sqlite3"]
+end
+subgraph "Storage"
+H["SQLite Database File"]
 end
 A --> B
-B --> D
-C --> D
+B --> C
+C --> H
+D --> H
+E --> F
+F --> G
+G --> H
 ```
 
 **Diagram sources**
+- [prisma.config.ts:1-14](file://prisma.config.ts#L1-L14)
 - [schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
+- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
 - [migration.sql:1-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L1-L123)
-- [seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+- [seed.ts:1-32](file://prisma/seed.ts#L1-L32)
 
 **Section sources**
 - [schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
-- [seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+- [seed.ts:1-32](file://prisma/seed.ts#L1-L32)
 
 ## Core Components
 The primary entities and their responsibilities:
@@ -225,7 +241,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:43-47](file://prisma/schema.prisma#L43-L47)
-- [migration.sql:30-34](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L30-L34)
+- [migration.sql:30-34](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L30-34)
 
 ### Order
 - Fields:
@@ -367,8 +383,6 @@ Indexes and query optimization:
   - Consider indexing OrderItem(orderId, productId) if filtering by order or product is common.
   - Use pagination and selective projections for large result sets (e.g., messages in conversations).
 
-[No sources needed since this section provides general guidance]
-
 ## Troubleshooting Guide
 Common issues and resolutions:
 - Unique constraint violations:
@@ -384,14 +398,18 @@ Common issues and resolutions:
   - SQLite uses file-based storage; ensure proper file permissions and backup strategies.
   - Limited concurrent write operations compared to client-server databases.
   - No separate database server process to manage or monitor.
+- Prisma 7 configuration issues:
+  - Ensure DATABASE_URL points to the correct SQLite file path.
+  - Verify that the Better SQLite3 adapter is properly configured in lib/prisma.ts.
+  - Check that prisma.config.ts is correctly set up for migrations and seeding.
 
 **Section sources**
 - [migration.sql:104-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L104-L123)
+- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
+- [prisma.config.ts:1-14](file://prisma.config.ts#L1-L14)
 
 ## Conclusion
-The UniMarket database schema models a robust marketplace with clear separation of concerns across users, products, orders, and communications. Strong referential integrity, strategic indexes, and application-layer validations ensure data quality and performance. Security measures include hashed passwords, digested reset tokens, and strict input validation. The migration to SQLite simplifies deployment while maintaining full functionality through Prisma's abstraction layer. Migration versioning and seeding support consistent environment setup.
-
-[No sources needed since this section summarizes without analyzing specific files]
+The UniMarket database schema models a robust marketplace with clear separation of concerns across users, products, orders, and communications. Strong referential integrity, strategic indexes, and application-layer validations ensure data quality and performance. Security measures include hashed passwords, digested reset tokens, and strict input validation. The migration to SQLite with Prisma 7 and the Better SQLite3 adapter simplifies deployment while maintaining full functionality through Prisma's abstraction layer. The new configuration system with prisma.config.ts and singleton pattern for the Prisma client enhances reliability and prevents connection pool exhaustion. Migration versioning and seeding support consistent environment setup across development and CI/CD pipelines.
 
 ## Appendices
 
@@ -399,8 +417,6 @@ The UniMarket database schema models a robust marketplace with clear separation 
 - Soft deletes: Not implemented at the database level; rely on application logic or add flags where necessary.
 - Audit trails: Timestamps (createdAt, updatedAt) are present for relevant entities; consider adding explicit audit columns if required.
 - Data retention: No automatic purging; implement scheduled jobs to clean expired PasswordResetToken entries and manage old messages/orders as needed.
-
-[No sources needed since this section provides general guidance]
 
 ### Data Security Considerations
 - Password hashing uses bcrypt with 12 rounds; only hashes are stored.
@@ -417,24 +433,48 @@ The UniMarket database schema models a robust marketplace with clear separation 
 - Rollback: Drop the database or revert to a previous migration state; ensure backups before destructive operations.
 - Lock file: migration_lock.toml pins the provider to SQLite.
 - **Updated** The database provider has been changed from PostgreSQL to SQLite, eliminating the need for a separate database server installation. The DATABASE_URL now points to a local SQLite file (default: prisma/dev.db).
+- **Updated** The new Prisma 7 configuration system uses prisma.config.ts for centralized configuration, supporting better environment variable handling and improved migration management.
 
 **Section sources**
 - [migration_lock.toml:1-4](file://prisma/migrations/migration_lock.toml#L1-L4)
 - [env.example:1-3](file://env.example#L1-L3)
+- [prisma.config.ts:1-14](file://prisma.config.ts#L1-L14)
 
 ### Seeding Strategies for Development
 - Default categories are seeded using upsert to avoid duplicates.
-- Seed script connects to the database, creates categories, and disconnects cleanly.
+- Seed script connects to the database using the Better SQLite3 adapter and creates categories, then disconnects cleanly.
+- **Updated** The seed script now uses the same PrismaBetterSqlite3 adapter as the main application for consistency.
 
 **Section sources**
-- [seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+- [seed.ts:1-32](file://prisma/seed.ts#L1-L32)
 
 ### SQLite-Specific Configuration
 - Database file location: Relative path configured in DATABASE_URL (default: ./dev.db relative to prisma directory).
 - No separate server process required; SQLite operates as an embedded database.
 - File-based storage requires proper backup procedures for the .db file.
 - Concurrency limitations: SQLite handles concurrent reads well but may have write contention under heavy load.
+- **Updated** The Better SQLite3 adapter provides optimized performance for Node.js applications with connection pooling and better error handling.
 
 **Section sources**
 - [env.example:1-3](file://env.example#L1-L3)
-- [schema.prisma:5-8](file://prisma/schema.prisma#L5-L8)
+- [schema.prisma:6-8](file://prisma/schema.prisma#L6-L8)
+- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
+
+### CI/CD Integration
+- **Updated** The CI pipeline now uses SQLite for testing with a dedicated database file (ci.db).
+- Environment variables are set for DATABASE_URL pointing to the CI database file.
+- Prisma migrations are applied during the CI pipeline before running tests.
+- The Better SQLite3 adapter is included in serverExternalPackages for Next.js compatibility.
+
+**Section sources**
+- [ci.yml:1-53](file://.github/workflows/ci.yml#L1-L53)
+- [package.json:47](file://package.json#L47)
+
+### Prisma Client Singleton Pattern
+- **Updated** The Prisma client implementation uses a singleton pattern to prevent connection pool exhaustion in development.
+- Query logging is restricted to non-production environments to avoid leaking sensitive payloads.
+- The globalForPrisma object ensures a single instance of the Prisma client across the application.
+- Better SQLite3 adapter is configured with proper URL handling and environment variable support.
+
+**Section sources**
+- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)

@@ -3,3 +3,5 @@
 - Domain DTOs live in `lib/types.ts` and are imported by services, validators, and route handlers instead of being redefined per layer.
 - Client-only React hooks are prefixed with `use` and begin with the `'use client'` directive.
 - Validation helpers return `string | null` error messages (or `null` when valid) and are paired with shared field-input CSS classes from `validation/form.ts`.
+- Generated Prisma types are imported from `@/lib/generated/prisma/client` while runtime Prisma instances come from `@/lib/prisma`.
+- Service functions throw typed errors from `lib/http/errors` (`NotFoundError`, `ForbiddenError`, `ValidationError`) rather than raw exceptions.

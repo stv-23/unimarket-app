@@ -1,1 +1,0 @@
-Prisma ORM targeting SQLite (replaced prior PostgreSQL provider); migrations managed by Prisma's migration engine; seeding uses the generated `@prisma/client` TypeScript client.

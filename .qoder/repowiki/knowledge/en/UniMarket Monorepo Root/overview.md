@@ -1,1 +1,0 @@
-Root of the UniMarket monorepo that wires a Next.js App Router frontend, Prisma-backed API routes, shared library, and Vitest tests into a single authenticated marketplace.

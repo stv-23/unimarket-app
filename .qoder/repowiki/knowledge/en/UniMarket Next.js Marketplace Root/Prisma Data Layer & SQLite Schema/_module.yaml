@@ -1,6 +1,6 @@
 schema_version: 1
 module_path: database
-title: Prisma Data Model & SQLite Migrations
+title: Prisma Data Layer & SQLite Schema
 scope:
     - prisma/
 source_files: []

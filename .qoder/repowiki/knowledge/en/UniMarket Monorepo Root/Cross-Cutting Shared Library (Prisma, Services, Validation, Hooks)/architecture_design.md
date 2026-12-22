@@ -1,7 +1,0 @@
-The `lib/` directory is a flat package imported directly by consumers across the app rather than re-exported through a barrel. Cross-cutting wiring patterns:
-- A singleton `prisma.ts` caches a `PrismaClient` on `globalThis` so every server module shares one connection pool.
-- `config/env.ts` exposes typed getters (`jwtSecret`, `smtp`, `resendApiKey`, `cloudinary`, `vapid`, `upstashRedis`, …) that fail-closed via `requireEnv` for secrets and expose an `isConfigured` flag per subsystem; `email.service.ts` reads these to pick between Nodemailer SMTP and Resend fallback.
-- `types.ts` defines shared domain DTOs (`User`, `Product`, `Order`, `Message`) consumed by services, validators, and route handlers as the single source of truth.
-- `services/` holds server-side logic (auth, order, product, email, push) and is imported directly; push notifications additionally go through the thin `pushNotifications.ts` barrel.
-- Client-only code in this package uses the `'use client'` directive at the top of each file (`useDebouncedValue.ts`, `useNotifications.ts`).
-- Validation lives under `validation/` (`auth.schema.ts`, `form.ts`, `password.ts`) and is consumed alongside services and routes; `form.ts` also provides shared field-input CSS classes used by UI forms.

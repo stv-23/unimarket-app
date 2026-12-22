@@ -1,0 +1,1 @@
+Prisma ORM with SQLite provider; Prisma 7 generator configured as `prisma-client` outputting to `../lib/generated/prisma`; seeding uses `@prisma/adapter-better-sqlite3` for explicit adapter construction.

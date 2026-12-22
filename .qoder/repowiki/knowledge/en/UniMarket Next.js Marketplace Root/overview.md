@@ -1,0 +1,1 @@
+Top-level Next.js 16 App Router project that wires the frontend shell, Prisma-backed API routes, shared library, and Vitest tests into a single authenticated marketplace application.

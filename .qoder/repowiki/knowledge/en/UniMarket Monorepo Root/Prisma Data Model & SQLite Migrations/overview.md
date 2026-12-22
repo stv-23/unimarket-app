@@ -1,1 +1,0 @@
-Defines the Unimarket Prisma schema targeting SQLite, ships a single initial migration, and provides a seed script to populate default categories.
