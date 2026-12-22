@@ -28,10 +28,10 @@
 10. [Appendices](#appendices)
 
 ## Introduction
-This document provides comprehensive deployment and DevOps guidance for the Unimarket platform. It covers production build configuration, environment management, CI/CD automation with GitHub Actions, database migration strategies for zero-downtime deployments, monitoring and maintenance practices, scaling and CDN considerations, and dependency management via Dependabot. The goal is to enable reliable, secure, and scalable deployments across development, staging, and production environments.
+This document provides comprehensive deployment and DevOps guidance for the Unimarket platform. It covers production build configuration, environment management, CI/CD automation with GitHub Actions, database migration strategies using SQLite for simplified deployments, monitoring and maintenance practices, scaling and CDN considerations, and dependency management via Dependabot. The goal is to enable reliable, secure, and scalable deployments across development, staging, and production environments with a streamlined SQLite-only database approach that eliminates complex server setup requirements.
 
 ## Project Structure
-The project uses a Next.js application with Prisma for data modeling and migrations. Configuration and security headers are centralized in the Next config, while environment variables are validated through a central module. CI/CD is automated using GitHub Actions, and dependency updates are managed by Dependabot.
+The project uses a Next.js application with Prisma for data modeling and migrations configured for SQLite. Configuration and security headers are centralized in the Next config, while environment variables are validated through a central module. CI/CD is automated using GitHub Actions, and dependency updates are managed by Dependabot. The SQLite-only approach simplifies deployment by eliminating the need for separate database server installation and complex migration history management.
 
 ```mermaid
 graph TB
@@ -46,8 +46,9 @@ H --> I["Dependency Audit"]
 I --> J["Deploy Artifacts"]
 K["Dependabot"] --> A
 L["Environment Variables"] --> M["Next.js Runtime"]
-M --> N["Prisma Client"]
+M --> N["Prisma Client (SQLite)"]
 O["Security Headers"] --> M
+P["SQLite Database File"] --> N
 ```
 
 **Diagram sources**
@@ -55,34 +56,39 @@ O["Security Headers"] --> M
 - [package.json:5-12](file://package.json#L5-L12)
 - [lib/config/env.ts:17-84](file://lib/config/env.ts#L17-L84)
 - [next.config.ts:44-61](file://next.config.ts#L44-L61)
+- [prisma/schema.prisma:5-8](file://prisma/schema.prisma#L5-L8)
 
 **Section sources**
 - [package.json:1-49](file://package.json#L1-L49)
 - [.github/workflows/ci.yml:1-50](file://.github/workflows/ci.yml#L1-L50)
 - [.github/dependabot.yml:1-14](file://.github/dependabot.yml#L1-L14)
+- [prisma/schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
 
 ## Core Components
 - Next.js build and runtime configuration including security headers and image remote patterns.
 - Centralized environment variable access with fail-closed validation for secrets.
-- Prisma client singleton with environment-aware logging.
+- Prisma client singleton with SQLite database connection optimized for development vs production logging.
 - GitHub Actions workflow for typechecking, linting, testing, building, and auditing.
 - Dependabot configuration for npm and GitHub Actions updates.
+- SQLite database configuration for simplified deployment without external database servers.
 
 Key responsibilities:
 - Security headers and CSP are enforced at the Next.js layer.
 - Environment variables are validated at startup to prevent misconfiguration.
-- Database client is optimized for development vs production logging behavior.
+- Database client is optimized for development vs production logging behavior with SQLite.
 - CI pipeline ensures code quality and buildability before deployment.
+- SQLite database file management eliminates complex server setup requirements.
 
 **Section sources**
 - [next.config.ts:1-64](file://next.config.ts#L1-L64)
-- [lib/config/env.ts:1-85](file://lib/config/env.ts#L1-L85)
+- [lib/config/env.ts:1-130](file://lib/config/env.ts#L1-L130)
 - [lib/prisma.ts:1-18](file://lib/prisma.ts#L1-L18)
 - [.github/workflows/ci.yml:1-50](file://.github/workflows/ci.yml#L1-L50)
 - [.github/dependabot.yml:1-14](file://.github/dependabot.yml#L1-L14)
+- [prisma/schema.prisma:5-8](file://prisma/schema.prisma#L5-L8)
 
 ## Architecture Overview
-The deployment architecture integrates CI/CD, environment management, and runtime security.
+The deployment architecture integrates CI/CD, environment management, and runtime security with a simplified SQLite database approach.
 
 ```mermaid
 sequenceDiagram
@@ -92,7 +98,7 @@ participant CI as "GitHub Actions"
 participant Build as "Build Pipeline"
 participant Env as "Environment Config"
 participant App as "Next.js App"
-participant DB as "PostgreSQL (Prisma)"
+participant DB as "SQLite Database"
 Dev->>GH : Push to master/main or open PR
 GH->>CI : Trigger workflow
 CI->>Build : Install deps, generate Prisma client
@@ -100,13 +106,14 @@ Build->>Env : Load env vars (fail-closed)
 Build->>App : Run typecheck, lint, tests, build
 Build-->>CI : Success/Failure
 CI-->>GH : Status checks
-Note over Env,DB : Production requires DATABASE_URL, JWT_SECRET,<br/>service keys, and optional Upstash Redis
+Note over Env,DB : Production requires JWT_SECRET,<br/>service keys, and SQLite DATABASE_URL
 ```
 
 **Diagram sources**
 - [.github/workflows/ci.yml:1-50](file://.github/workflows/ci.yml#L1-L50)
 - [lib/config/env.ts:17-84](file://lib/config/env.ts#L17-L84)
 - [lib/prisma.ts:1-18](file://lib/prisma.ts#L1-L18)
+- [prisma/schema.prisma:5-8](file://prisma/schema.prisma#L5-L8)
 
 ## Detailed Component Analysis
 
@@ -137,6 +144,7 @@ Block --> End
 - Centralized environment access enforces required secrets and provides safe defaults for optional values.
 - Critical secrets like JWT_SECRET are required; missing values cause startup failures to prevent insecure operation.
 - Optional services (Cloudinary, VAPID, Resend, OpenAI/Gemini, Upstash Redis) are conditionally configured based on presence of credentials.
+- SQLite database URL is configured as a relative path for simplified deployment.
 
 ```mermaid
 flowchart TD
@@ -149,15 +157,17 @@ Configure --> Ready(["Runtime Ready"])
 
 **Diagram sources**
 - [lib/config/env.ts:5-15](file://lib/config/env.ts#L5-L15)
-- [lib/config/env.ts:17-84](file://lib/config/env.ts#L17-L84)
+- [lib/config/env.ts:17-130](file://lib/config/env.ts#L17-L130)
 
 **Section sources**
-- [lib/config/env.ts:1-85](file://lib/config/env.ts#L1-L85)
-- [env.example:1-40](file://env.example#L1-L40)
+- [lib/config/env.ts:1-130](file://lib/config/env.ts#L1-L130)
+- [env.example:1-51](file://env.example#L1-L51)
 
-### Prisma Client and Database Logging Strategy
+### Prisma Client and SQLite Database Strategy
 - The Prisma client is instantiated as a singleton in non-production to avoid connection pool exhaustion.
 - Query logging is restricted to development, ensuring sensitive payloads are not leaked in production.
+- SQLite database provider is configured for simplified deployment without external database servers.
+- Database file path is relative to the prisma directory for easy management.
 
 ```mermaid
 classDiagram
@@ -168,14 +178,21 @@ class PrismaSingleton {
 -globalForPrisma
 +prisma
 }
+class SQLiteConfig {
++provider = "sqlite"
++url = "file : ./dev.db"
+}
 PrismaSingleton --> PrismaClient : "instantiates once per process"
+SQLiteConfig --> PrismaClient : "configures SQLite provider"
 ```
 
 **Diagram sources**
 - [lib/prisma.ts:1-18](file://lib/prisma.ts#L1-L18)
+- [prisma/schema.prisma:5-8](file://prisma/schema.prisma#L5-L8)
 
 **Section sources**
 - [lib/prisma.ts:1-18](file://lib/prisma.ts#L1-L18)
+- [prisma/schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
 
 ### CI/CD Pipeline with GitHub Actions
 - The workflow triggers on push to master/main and on pull requests.
@@ -252,15 +269,16 @@ UseMemory --> Allow
 - [lib/http/rate-limit.ts:78-126](file://lib/http/rate-limit.ts#L78-L126)
 
 ### Database Migration Strategies for Zero-Downtime
-- Use Prisma migrations to evolve schema safely.
-- Development: create and apply migrations locally.
+- Use Prisma migrations to evolve schema safely with SQLite.
+- Development: create and apply migrations locally using SQLite database file.
 - Staging/Production: deploy migrations after code changes to ensure compatibility.
+- SQLite eliminates the need for complex migration history management and separate database server installation.
 - Rollback procedures are documented for reverting both Git and database changes when necessary.
 
 ```mermaid
 flowchart TD
 Dev["Develop Changes"] --> CreateMigration["Create Prisma Migration"]
-CreateMigration --> ApplyDev["Apply in Dev DB"]
+CreateMigration --> ApplyDev["Apply in SQLite Dev DB"]
 ApplyDev --> Verify["Verify Schema & Types"]
 Verify --> Stage["Push to Git"]
 Stage --> DeployStage["Deploy to Staging"]
@@ -272,6 +290,7 @@ Prod --> Monitor["Monitor Logs & Metrics"]
 **Diagram sources**
 - [DEPLOYMENT_INSTRUCTIONS.md:26-60](file://DEPLOYMENT_INSTRUCTIONS.md#L26-L60)
 - [DEPLOYMENT_INSTRUCTIONS.md:123-146](file://DEPLOYMENT_INSTRUCTIONS.md#L123-L146)
+- [prisma/schema.prisma:5-8](file://prisma/schema.prisma#L5-L8)
 
 **Section sources**
 - [DEPLOYMENT_INSTRUCTIONS.md:26-60](file://DEPLOYMENT_INSTRUCTIONS.md#L26-L60)
@@ -293,17 +312,20 @@ Pkg --> Push["web-push"]
 Pkg --> AI["@ai-sdk/*", "ai"]
 CI[".github/workflows/ci.yml"] --> Pkg
 Dep[".github/dependabot.yml"] --> Pkg
+SQLite["SQLite Provider"] --> Prisma
 ```
 
 **Diagram sources**
 - [package.json:13-47](file://package.json#L13-L47)
 - [.github/workflows/ci.yml:1-50](file://.github/workflows/ci.yml#L1-L50)
 - [.github/dependabot.yml:1-14](file://.github/dependabot.yml#L1-L14)
+- [prisma/schema.prisma:5-8](file://prisma/schema.prisma#L5-L8)
 
 **Section sources**
 - [package.json:1-49](file://package.json#L1-L49)
 - [.github/workflows/ci.yml:1-50](file://.github/workflows/ci.yml#L1-L50)
 - [.github/dependabot.yml:1-14](file://.github/dependabot.yml#L1-L14)
+- [prisma/schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
 
 ## Performance Considerations
 - Enable HSTS and restrict permissions via security headers to reduce attack surface and improve browser caching behavior.
@@ -311,21 +333,22 @@ Dep[".github/dependabot.yml"] --> Pkg
 - Use Prisma query logging only in development to avoid overhead in production.
 - Consider enabling distributed rate limiting with Upstash Redis for multi-instance deployments to protect endpoints under load.
 - Optimize images by leveraging Next.js image optimization and Cloudinary remote patterns.
-
-[No sources needed since this section provides general guidance]
+- SQLite database operations are optimized for single-file storage with no network overhead.
 
 ## Troubleshooting Guide
 Common deployment issues and resolutions:
 - Missing environment variables: The centralized env module throws errors for required secrets; ensure all required variables are set in your deployment target.
-- Database connectivity: Verify DATABASE_URL and network access; confirm Prisma client generation succeeds in CI.
+- SQLite database connectivity: Verify DATABASE_URL points to correct file path; confirm Prisma client generation succeeds in CI.
 - Build failures: Ensure typecheck, lint, and tests pass; review CI logs for specific failures.
 - CSP blocking resources: Adjust CSP rules if third-party assets are blocked; verify allowed hosts for images and scripts.
 - Rate limiting rejections: If using Upstash Redis, validate URL and token; fallback to in-memory limiter on transient failures.
+- Database file permissions: Ensure write permissions for SQLite database file in deployment directory.
 
 Operational checks:
 - Confirm security headers are present in responses.
 - Validate that Prisma client is generated and types are correct.
 - Review audit results from npm audit in CI.
+- Verify SQLite database file exists and is accessible.
 
 **Section sources**
 - [lib/config/env.ts:5-15](file://lib/config/env.ts#L5-L15)
@@ -333,33 +356,37 @@ Operational checks:
 - [next.config.ts:3-42](file://next.config.ts#L3-L42)
 - [.github/workflows/ci.yml:33-49](file://.github/workflows/ci.yml#L33-L49)
 - [lib/http/rate-limit.ts:78-126](file://lib/http/rate-limit.ts#L78-L126)
+- [prisma/schema.prisma:5-8](file://prisma/schema.prisma#L5-L8)
 
 ## Conclusion
-Unimarket’s deployment strategy centers on strict environment validation, robust CI/CD automation, and strong security headers. With Prisma migrations and Dependabot, teams can evolve the schema safely and keep dependencies current. For production, configure all required secrets, enable distributed rate limiting where appropriate, and monitor builds and audits in CI to maintain reliability and security.
-
-[No sources needed since this section summarizes without analyzing specific files]
+Unimarket's deployment strategy centers on strict environment validation, robust CI/CD automation, strong security headers, and a simplified SQLite-only database approach. With Prisma migrations and Dependabot, teams can evolve the schema safely and keep dependencies current. The SQLite database eliminates complex server setup requirements while maintaining full functionality. For production, configure all required secrets, enable distributed rate limiting where appropriate, and monitor builds and audits in CI to maintain reliability and security.
 
 ## Appendices
 
 ### Environment Configuration Targets
-- Development: Local .env with DATABASE_URL, JWT_SECRET, and optional service keys.
+- Development: Local .env with SQLite DATABASE_URL pointing to local file, JWT_SECRET, and optional service keys.
 - Staging: Separate environment with staging-specific URLs and keys; run migrate deploy before release.
-- Production: Enforce all required secrets, HSTS, CSP, and consider Upstash Redis for distributed rate limiting.
+- Production: Enforce all required secrets, HSTS, CSP, consider Upstash Redis for distributed rate limiting, and ensure SQLite database file has proper permissions.
 
 **Section sources**
-- [env.example:1-40](file://env.example#L1-L40)
-- [lib/config/env.ts:17-84](file://lib/config/env.ts#L17-L84)
+- [env.example:1-51](file://env.example#L1-L51)
+- [lib/config/env.ts:17-130](file://lib/config/env.ts#L17-L130)
 
 ### Monitoring and Maintenance Strategies
 - Error tracking: Centralize error logs in services and API handlers; use structured logging for actionable insights.
 - Performance monitoring: Track build times, CI duration, and runtime metrics; leverage Next.js performance features.
 - Log aggregation: Aggregate server logs and Prisma logs in development; restrict production logs to errors.
-
-[No sources needed since this section provides general guidance]
+- Database maintenance: Regular SQLite database backups and file integrity checks.
 
 ### Scaling, Load Balancing, and CDN
 - Scale horizontally behind a load balancer; ensure stateless sessions and distributed rate limiting via Upstash Redis.
 - Use a CDN for static assets; configure Next.js image optimization and allowlist Cloudinary domains.
 - Keep security headers consistent across edge and origin servers.
+- SQLite database file should be shared or replicated across instances for horizontal scaling.
 
-[No sources needed since this section provides general guidance]
+### SQLite Database Management
+- Database file location: Relative path specified in DATABASE_URL (e.g., `file:./dev.db`)
+- Backup strategy: Copy the SQLite database file for backup purposes
+- Migration handling: Use `npx prisma migrate deploy` for production deployments
+- File permissions: Ensure read/write permissions for the deployment user
+- No external server required: Eliminates database server installation and configuration complexity

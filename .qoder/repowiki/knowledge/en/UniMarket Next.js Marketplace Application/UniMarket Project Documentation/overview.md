@@ -1,1 +1,0 @@
-Markdown reference documentation covering UniMarket's REST API surface, layered architecture principles, and security/threat-model measures.

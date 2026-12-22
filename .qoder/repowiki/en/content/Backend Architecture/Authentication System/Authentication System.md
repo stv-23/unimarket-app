@@ -17,6 +17,13 @@
 - [email.service.ts](file://lib\services\email.service.ts)
 - [media.service.ts](file://lib\services\media.service.ts)
 - [auth.schema.ts](file://lib\validation\auth.schema.ts)
+- [form.ts](file://lib\validation\form.ts)
+- [password.ts](file://lib\validation\password.ts)
+- [PasswordField.tsx](file://components\ui\PasswordField.tsx)
+- [FieldError.tsx](file://components\ui\FieldError.tsx)
+- [MissingRequirements.tsx](file://components\ui\MissingRequirements.tsx)
+- [page.tsx](file://app\auth\login\page.tsx)
+- [page.tsx](file://app\auth\register\page.tsx)
 - [schema.prisma](file://prisma\schema.prisma)
 - [env.ts](file://lib\config\env.ts)
 </cite>
@@ -35,8 +42,10 @@
 ## Introduction
 This document explains the UniMarket authentication system with a focus on JWT-based session management and user lifecycle operations. It covers registration with email validation, password hashing with bcrypt, login with JWT token generation, secure cookie handling, password reset with time-limited tokens, email verification via OTP, and account deletion with cascading data cleanup and Cloudinary image removal. Security measures such as password strength validation, rate limiting, CSRF mitigation through SameSite cookies, and XSS prevention are also documented. Common issues like token expiration, session hijacking prevention, and brute force protection are addressed.
 
+The client-side authentication flows now use centralized form validation and reusable UI components to provide consistent, accessible, real-time feedback for login and registration forms.
+
 ## Project Structure
-The authentication system is implemented as Next.js API routes under app/api/auth, backed by reusable libraries for JWT, sessions, passwords, verification, services (auth, email, media), validation schemas, Prisma schema, and environment configuration.
+The authentication system is implemented as Next.js API routes under app/api/auth, backed by reusable libraries for JWT, sessions, passwords, verification, services (auth, email, media), validation schemas, Prisma schema, and environment configuration. Client pages integrate shared validation utilities and UI components for consistent input handling and error presentation.
 
 ```mermaid
 graph TB
@@ -64,6 +73,15 @@ subgraph "Data & Config"
 O["Prisma Schema"]
 P["Environment Config"]
 end
+subgraph "Client Validation & UI"
+Q["Form Validators (email, name, university)"]
+R["Password Rules & Evaluation"]
+S["PasswordField"]
+T["FieldError"]
+U["MissingRequirements"]
+V["Login Page"]
+W["Register Page"]
+end
 A --> L
 B --> L
 C --> L
@@ -83,6 +101,16 @@ G --> K
 H --> P
 I --> P
 K --> P
+V --> Q
+V --> R
+V --> S
+V --> T
+V --> U
+W --> Q
+W --> R
+W --> S
+W --> T
+W --> U
 ```
 
 **Diagram sources**
@@ -100,6 +128,13 @@ K --> P
 - [auth.service.ts:1-187](file://lib\services\auth.service.ts#L1-L187)
 - [email.service.ts:1-116](file://lib\services\email.service.ts#L1-L116)
 - [media.service.ts:1-187](file://lib\services\media.service.ts#L1-L187)
+- [form.ts:1-33](file://lib\validation\form.ts#L1-L33)
+- [password.ts:1-87](file://lib\validation\password.ts#L1-L87)
+- [PasswordField.tsx:1-114](file://components\ui\PasswordField.tsx#L1-L114)
+- [FieldError.tsx:1-15](file://components\ui\FieldError.tsx#L1-L15)
+- [MissingRequirements.tsx:1-27](file://components\ui\MissingRequirements.tsx#L1-L27)
+- [page.tsx:1-189](file://app\auth\login\page.tsx#L1-L189)
+- [page.tsx:1-428](file://app\auth\register\page.tsx#L1-L428)
 - [schema.prisma:1-108](file://prisma\schema.prisma#L1-L108)
 - [env.ts:1-85](file://lib\config\env.ts#L1-L85)
 
@@ -118,6 +153,13 @@ K --> P
 - [auth.service.ts:1-187](file://lib\services\auth.service.ts#L1-L187)
 - [email.service.ts:1-116](file://lib\services\email.service.ts#L1-L116)
 - [media.service.ts:1-187](file://lib\services\media.service.ts#L1-L187)
+- [form.ts:1-33](file://lib\validation\form.ts#L1-L33)
+- [password.ts:1-87](file://lib\validation\password.ts#L1-L87)
+- [PasswordField.tsx:1-114](file://components\ui\PasswordField.tsx#L1-L114)
+- [FieldError.tsx:1-15](file://components\ui\FieldError.tsx#L1-L15)
+- [MissingRequirements.tsx:1-27](file://components\ui\MissingRequirements.tsx#L1-L27)
+- [page.tsx:1-189](file://app\auth\login\page.tsx#L1-L189)
+- [page.tsx:1-428](file://app\auth\register\page.tsx#L1-L428)
 - [schema.prisma:1-108](file://prisma\schema.prisma#L1-L108)
 - [env.ts:1-85](file://lib\config\env.ts#L1-L85)
 
@@ -131,6 +173,12 @@ K --> P
 - Media service: Cloudinary upload, signature validation, and best-effort asset deletion.
 - Validation schemas: Zod schemas for login, register, forgot/reset password, delete account, and OTP flows.
 - Environment config: Centralized access to secrets and feature flags (e.g., email verification requirement).
+- Client-side form validators: email, name, and university field validation with consistent styling and accessibility attributes.
+- Password rule engine: configurable rules, evaluation, failure reporting, and human-readable messages.
+- Reusable UI components:
+  - PasswordField: interactive password input with visibility toggle, optional live rule checklist, and integrated FieldError.
+  - FieldError: accessible alert element for per-field errors.
+  - MissingRequirements: aggregated list of missing validations with aria-live updates.
 
 **Section sources**
 - [jwt.ts:1-46](file://lib\auth\jwt.ts#L1-L46)
@@ -142,9 +190,14 @@ K --> P
 - [media.service.ts:1-187](file://lib\services\media.service.ts#L1-L187)
 - [auth.schema.ts:1-65](file://lib\validation\auth.schema.ts#L1-L65)
 - [env.ts:1-85](file://lib\config\env.ts#L1-L85)
+- [form.ts:1-33](file://lib\validation\form.ts#L1-L33)
+- [password.ts:1-87](file://lib\validation\password.ts#L1-L87)
+- [PasswordField.tsx:1-114](file://components\ui\PasswordField.tsx#L1-L114)
+- [FieldError.tsx:1-15](file://components\ui\FieldError.tsx#L1-L15)
+- [MissingRequirements.tsx:1-27](file://components\ui\MissingRequirements.tsx#L1-L27)
 
 ## Architecture Overview
-The authentication architecture uses Next.js API routes as entry points that validate input, enforce rate limits, call the auth service, and manage cookies. The auth service coordinates database operations, password hashing, JWT issuance, email delivery, and resource cleanup.
+The authentication architecture uses Next.js API routes as entry points that validate input, enforce rate limits, call the auth service, and manage cookies. The auth service coordinates database operations, password hashing, JWT issuance, email delivery, and resource cleanup. On the client, login and registration pages share a centralized validation layer and reusable UI components to deliver consistent, accessible, real-time feedback before submitting requests.
 
 ```mermaid
 sequenceDiagram
@@ -177,7 +230,7 @@ LoginRoute-->>Client : "200 OK + Set-Cookie"
 ## Detailed Component Analysis
 
 ### Registration Flow (save-user)
-Registration validates input, enforces optional email verification, hashes the password, creates the user, signs a session token, and sets secure cookies.
+Registration validates input, enforces optional email verification, hashes the password, creates the user, signs a session token, and sets secure cookies. The client page integrates centralized validation and UI components for immediate feedback and accessibility.
 
 ```mermaid
 sequenceDiagram
@@ -221,7 +274,7 @@ SaveRoute-->>Client : "201 Created + Set-Cookie(s)"
 - [auth.schema.ts:15-34](file://lib\validation\auth.schema.ts#L15-L34)
 
 ### Login Flow
-Login enforces rate limiting, validates credentials, generates a JWT, and returns an HttpOnly session cookie.
+Login enforces rate limiting, validates credentials, generates a JWT, and returns an HttpOnly session cookie. The login page uses centralized email and password validation, a reusable PasswordField component, and MissingRequirements to guide users before submission.
 
 ```mermaid
 sequenceDiagram
@@ -256,6 +309,7 @@ LoginRoute-->>Client : "200 OK + Set-Cookie"
 - [password.ts:8-17](file://lib\auth\password.ts#L8-L17)
 - [jwt.ts:15-45](file://lib\auth\jwt.ts#L15-L45)
 - [session.ts:36-44](file://lib\auth\session.ts#L36-L44)
+- [page.tsx:1-189](file://app\auth\login\page.tsx#L1-L189)
 
 ### Password Reset Flow
 Forgot-password silently succeeds to prevent enumeration, stores a hashed one-time token with expiry, and sends a reset link. Reset-password validates the token hash and updates the password atomically.
@@ -415,7 +469,7 @@ SessionHelpers --> JwtUtils : "verifies"
 - [session.ts:1-59](file://lib\auth\session.ts#L1-L59)
 
 ### Password Hashing and Strength
-Passwords are hashed with bcrypt at a strong cost factor and compared using constant-time comparison. Registration and reset flows enforce a strong password policy via Zod.
+Passwords are hashed with bcrypt at a strong cost factor and compared using constant-time comparison. Registration and reset flows enforce a strong password policy via Zod. Client-side password rules are evaluated in real time and presented through PasswordField and MissingRequirements.
 
 ```mermaid
 flowchart TD
@@ -436,6 +490,63 @@ Result --> |No| Deny["Deny action"]
 **Section sources**
 - [password.ts:1-18](file://lib\auth\password.ts#L1-L18)
 - [auth.schema.ts:3-8](file://lib\validation\auth.schema.ts#L3-L8)
+- [password.ts:1-87](file://lib\validation\password.ts#L1-L87)
+- [PasswordField.tsx:1-114](file://components\ui\PasswordField.tsx#L1-L114)
+
+### Client-Side Form Validation and Accessible Feedback
+Both login and registration pages implement centralized validation and reusable UI components to provide consistent, accessible, real-time feedback.
+
+- Shared validators:
+  - Email validation with format checks and length constraints.
+  - Name validation with minimum length and maximum length.
+  - University field validation with maximum length.
+- Password rule engine:
+  - Configurable rules for length, uppercase, lowercase, number, and special characters.
+  - evaluatePassword returns a boolean map for each rule.
+  - getFailedPasswordRules and getPasswordErrorMessage support detailed feedback.
+- Reusable components:
+  - PasswordField renders an input with visibility toggle, optional rule checklist, and integrated FieldError.
+  - FieldError renders an accessible alert paragraph tied to the input via id and aria-describedby.
+  - MissingRequirements aggregates validation failures into a single status region with aria-live updates.
+- Login page behavior:
+  - Real-time email and password validation.
+  - Shows MissingRequirements when fields are incomplete.
+  - Disables submit until all requirements are met.
+- Register page behavior:
+  - Validates name, email, university, password, terms, cookies, and OTP when applicable.
+  - Integrates PasswordField with showRules to display live rule checklist.
+  - Supports two-step flow when email verification is required.
+
+```mermaid
+flowchart TD
+A["User types in field"] --> B["validate*Field(value)"]
+B --> C{"Has error?"}
+C --> |Yes| D["Show FieldError + update aria-invalid"]
+C --> |No| E["Clear error state"]
+A --> F["Build missing[] array"]
+F --> G["Render MissingRequirements"]
+G --> H{"All missing cleared?"}
+H --> |Yes| I["Enable submit"]
+H --> |No| J["Disable submit"]
+```
+
+**Diagram sources**
+- [form.ts:1-33](file://lib\validation\form.ts#L1-L33)
+- [password.ts:1-87](file://lib\validation\password.ts#L1-L87)
+- [PasswordField.tsx:1-114](file://components\ui\PasswordField.tsx#L1-L114)
+- [FieldError.tsx:1-15](file://components\ui\FieldError.tsx#L1-L15)
+- [MissingRequirements.tsx:1-27](file://components\ui\MissingRequirements.tsx#L1-L27)
+- [page.tsx:1-189](file://app\auth\login\page.tsx#L1-L189)
+- [page.tsx:1-428](file://app\auth\register\page.tsx#L1-L428)
+
+**Section sources**
+- [form.ts:1-33](file://lib\validation\form.ts#L1-L33)
+- [password.ts:1-87](file://lib\validation\password.ts#L1-L87)
+- [PasswordField.tsx:1-114](file://components\ui\PasswordField.tsx#L1-L114)
+- [FieldError.tsx:1-15](file://components\ui\FieldError.tsx#L1-L15)
+- [MissingRequirements.tsx:1-27](file://components\ui\MissingRequirements.tsx#L1-L27)
+- [page.tsx:1-189](file://app\auth\login\page.tsx#L1-L189)
+- [page.tsx:1-428](file://app\auth\register\page.tsx#L1-L428)
 
 ### Data Models Relevant to Authentication
 The Prisma schema defines users, password reset tokens, and related relations used during authentication and account deletion.
@@ -484,7 +595,7 @@ USER ||--o{ PUSH_SUBSCRIPTION : "has many"
 - [schema.prisma:95-105](file://prisma\schema.prisma#L95-L105)
 
 ## Dependency Analysis
-Authentication components depend on each other in a layered fashion: API routes depend on services; services depend on auth libraries and external integrations; libraries depend on environment configuration.
+Authentication components depend on each other in a layered fashion: API routes depend on services; services depend on auth libraries and external integrations; libraries depend on environment configuration. Client pages depend on shared validation utilities and UI components for consistent user experience.
 
 ```mermaid
 graph LR
@@ -501,6 +612,11 @@ Session --> Env
 Verification --> Env
 Email --> Env
 Media --> Env
+Pages["Login & Register Pages"] --> FormValidators["Form Validators"]
+Pages --> PasswordRules["Password Rules"]
+Pages --> PasswordField["PasswordField"]
+Pages --> FieldError["FieldError"]
+Pages --> MissingRequirements["MissingRequirements"]
 ```
 
 **Diagram sources**
@@ -512,6 +628,13 @@ Media --> Env
 - [session.ts:1-59](file://lib\auth\session.ts#L1-L59)
 - [verification.ts:1-145](file://lib\auth\verification.ts#L1-L145)
 - [env.ts:1-85](file://lib\config\env.ts#L1-L85)
+- [form.ts:1-33](file://lib\validation\form.ts#L1-L33)
+- [password.ts:1-87](file://lib\validation\password.ts#L1-L87)
+- [PasswordField.tsx:1-114](file://components\ui\PasswordField.tsx#L1-L114)
+- [FieldError.tsx:1-15](file://components\ui\FieldError.tsx#L1-L15)
+- [MissingRequirements.tsx:1-27](file://components\ui\MissingRequirements.tsx#L1-L27)
+- [page.tsx:1-189](file://app\auth\login\page.tsx#L1-L189)
+- [page.tsx:1-428](file://app\auth\register\page.tsx#L1-L428)
 
 **Section sources**
 - [auth.service.ts:1-187](file://lib\services\auth.service.ts#L1-L187)
@@ -523,6 +646,8 @@ Media --> Env
 - Prefer constant-time comparisons for password checks and OTP verification.
 - Batch database operations within transactions to reduce round-trips and ensure consistency.
 - Avoid heavy work outside transactions; perform best-effort external deletions asynchronously after commit.
+- Keep client-side validation lightweight and synchronous to avoid blocking user interactions.
+- Reuse shared validation functions and UI components to reduce duplication and improve maintainability.
 
 [No sources needed since this section provides general guidance]
 
@@ -533,6 +658,9 @@ Media --> Env
 - Email verification failures: Verify EMAIL_CHALLENGE_COOKIE presence and validity; ensure OTP codes match and are within TTL; confirm email service configuration.
 - Password reset link invalid/expired: Ensure token hash lookup matches and token has not expired; regenerate if necessary.
 - Account deletion partial failure: Check transaction logs; ensure dependent records are cleaned up; verify Cloudinary credentials for image deletion.
+- Login form validation issues: Ensure email and password validators return correct messages; verify FieldError is rendered with proper id and aria-describedby; confirm MissingRequirements reflects current missing fields.
+- Registration password rules not showing: Ensure PasswordField receives showRules and that evaluatePassword is called; verify PASSWORD_RULES and getPasswordErrorMessage are used consistently.
+- Accessibility concerns: Confirm inputs have aria-invalid and aria-describedby set conditionally; ensure FieldError uses role="alert"; ensure MissingRequirements uses role="status" and aria-live="polite".
 
 **Section sources**
 - [jwt.ts:15-45](file://lib\auth\jwt.ts#L15-L45)
@@ -540,8 +668,15 @@ Media --> Env
 - [verification.ts:65-91](file://lib\auth\verification.ts#L65-L91)
 - [auth.service.ts:72-122](file://lib\services\auth.service.ts#L72-L122)
 - [auth.service.ts:127-186](file://lib\services\auth.service.ts#L127-L186)
+- [form.ts:1-33](file://lib\validation\form.ts#L1-L33)
+- [password.ts:1-87](file://lib\validation\password.ts#L1-L87)
+- [PasswordField.tsx:1-114](file://components\ui\PasswordField.tsx#L1-L114)
+- [FieldError.tsx:1-15](file://components\ui\FieldError.tsx#L1-L15)
+- [MissingRequirements.tsx:1-27](file://components\ui\MissingRequirements.tsx#L1-L27)
+- [page.tsx:1-189](file://app\auth\login\page.tsx#L1-L189)
+- [page.tsx:1-428](file://app\auth\register\page.tsx#L1-L428)
 
 ## Conclusion
-UniMarket’s authentication system combines robust JWT session management, secure cookie policies, strong password practices, and comprehensive lifecycle operations including registration, login, password reset, email verification, and account deletion. Security controls such as rate limiting, constant-time comparisons, and best-effort external resource cleanup provide resilience against common threats. Proper configuration of environment variables and adherence to validation schemas ensures consistent behavior across environments.
+UniMarket’s authentication system combines robust JWT session management, secure cookie policies, strong password practices, and comprehensive lifecycle operations including registration, login, password reset, email verification, and account deletion. Security controls such as rate limiting, constant-time comparisons, and best-effort external resource cleanup provide resilience against common threats. Proper configuration of environment variables and adherence to validation schemas ensures consistent behavior across environments. Client-side login and registration flows now leverage centralized validation and reusable UI components to deliver consistent, accessible, real-time feedback, improving usability while maintaining security.
 
 [No sources needed since this section summarizes without analyzing specific files]

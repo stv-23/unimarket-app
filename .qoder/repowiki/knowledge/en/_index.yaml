@@ -3,11 +3,11 @@ schema_version: 1
 locale: en-US
 branch: main
 nodes_managed: true
-exported_at: "2026-12-21T23:31:13Z"
+exported_at: "2026-12-22T15:36:43Z"
 modules:
     "":
-        dir_name: UniMarket Next.js Marketplace Application
-        title: UniMarket Next.js Marketplace Application
+        dir_name: UniMarket Monorepo Root
+        title: UniMarket Monorepo Root
         scope:
             - README.md
             - .gitignore
@@ -34,8 +34,8 @@ modules:
         depends_on: []
         related_to: []
     app_pages:
-        dir_name: Next.js App Shell & Landing Page
-        title: Next.js App Shell & Landing Page
+        dir_name: App Shell & Root Layout
+        title: App Shell & Root Layout
         scope:
             - app/layout.tsx
             - app/page.tsx
@@ -45,33 +45,31 @@ modules:
         children: []
         depends_on: []
         related_to:
-            - path: components
+            - path: lib
+            - path: lib/core
     components:
-        dir_name: React UI Components & Context Providers
-        title: React UI Components & Context Providers
+        dir_name: Reusable UI Components & Providers
+        title: Reusable UI Components & Providers
         scope:
             - components/
         source_files: []
         children: []
         depends_on: []
         related_to:
-            - path: app_pages
-            - path: database
             - path: lib/core
     database:
-        dir_name: Prisma Data Layer & Schema
-        title: Prisma Data Layer & Schema
+        dir_name: Prisma Data Model & SQLite Migrations
+        title: Prisma Data Model & SQLite Migrations
         scope:
             - prisma/
         source_files: []
         children: []
         depends_on: []
         related_to:
-            - path: components
-            - path: lib/core
+            - path: lib
     docs:
-        dir_name: UniMarket Project Documentation
-        title: UniMarket Project Documentation
+        dir_name: UniMarket API & Architecture Reference Documentation
+        title: UniMarket API & Architecture Reference Documentation
         scope:
             - docs/
         source_files: []
@@ -79,18 +77,21 @@ modules:
         depends_on: []
         related_to: []
     lib:
-        dir_name: UniMarket Shared Library
-        title: UniMarket Shared Library
+        dir_name: Cross-Cutting Shared Library (Prisma, Services, Validation, Hooks)
+        title: Cross-Cutting Shared Library (Prisma, Services, Validation, Hooks)
         scope:
             - lib/
         source_files: []
         children:
             - lib/core
         depends_on: []
-        related_to: []
+        related_to:
+            - path: app_pages
+            - path: database
+            - path: tests
     lib/core:
-        dir_name: Shared Core Utilities & Domain Types
-        title: Shared Core Utilities & Domain Types
+        dir_name: Cross-Cutting Shared Primitives (Prisma, Types, Hooks, Push Barrel)
+        title: Cross-Cutting Shared Primitives (Prisma, Types, Hooks, Push Barrel)
         scope:
             - lib/prisma.ts
             - lib/pushNotifications.ts
@@ -101,14 +102,15 @@ modules:
         children: []
         depends_on: []
         related_to:
+            - path: app_pages
             - path: components
-            - path: database
     tests:
-        dir_name: Unit Test Suite (Vitest)
-        title: Unit Test Suite (Vitest)
+        dir_name: Vitest Unit Test Suite
+        title: Vitest Unit Test Suite
         scope:
             - tests/
         source_files: []
         children: []
         depends_on: []
-        related_to: []
+        related_to:
+            - path: lib

@@ -1,0 +1,1 @@
+Next.js 16 App Router with TypeScript, Tailwind CSS v4, Prisma + SQLite (local), Vitest for unit tests, ESLint v9, edge-compatible JWT verification via `jsonwebtoken`, Nodemailer + Resend for transactional email, Cloudinary for images, web-push for PWA notifications, and AI SDK for Gemini/OpenAI fallback support.

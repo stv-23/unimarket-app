@@ -2,18 +2,17 @@
 
 <cite>
 **Referenced Files in This Document**
-- [push.service.ts](file://lib/services/push.service.ts)
 - [useNotifications.ts](file://lib/useNotifications.ts)
 - [NotificationPrompt.tsx](file://components/NotificationPrompt.tsx)
 - [ServiceWorkerRegister.tsx](file://components/ServiceWorkerRegister.tsx)
 - [sw.js](file://public/sw.js)
-- [subscribe route](file://app/api/notiﬁcations/subscribe/route.ts)
-- [unsubscribe route](file://app/api/notiﬁcations/unsubscribe/route.ts)
-- [vapid-public-key route](file://app/api/notiﬁcations/vapid-public-key/route.ts)
+- [subscribe route](file://app/api/notifications/subscribe/route.ts)
+- [unsubscribe route](file://app/api/notifications/unsubscribe/route.ts)
+- [vapid-public-key route](file://app/api/notifications/vapid-public-key/route.ts)
 - [notification.schema.ts](file://lib/validation/notification.schema.ts)
 - [env.ts](file://lib/config/env.ts)
 - [schema.prisma](file://prisma/schema.prisma)
-- [migration.sql](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql)
+- [push.service.ts](file://lib/services/push.service.ts)
 </cite>
 
 ## Table of Contents
@@ -29,6 +28,8 @@
 
 ## Introduction
 This document explains the Unimarket push notification service, focusing on Web Push API integration and browser notifications. It covers subscription management (VAPID configuration, client registration, and storage), notification delivery (payload formatting, priority handling, and retry behavior), permission handling, service worker integration for background processing, cross-browser compatibility, limits, battery optimization, and troubleshooting guidance.
+
+**Updated** Documentation now reflects the current implementation status where the PushSubscription database model remains active but requires review for potential re-implementation or removal from feature lists.
 
 ## Project Structure
 The push notification feature spans client hooks, UI prompts, Next.js API routes, a server-side service layer, validation schemas, environment configuration, and database schema.
@@ -71,31 +72,29 @@ SW --> |"Push events"| PS
 
 **Diagram sources**
 - [NotificationPrompt.tsx:1-89](file://components/NotificationPrompt.tsx#L1-L89)
-- [useNotifications.ts:1-155](file://lib/useNotifications.ts#L1-L155)
-- [ServiceWorkerRegister.tsx:1-21](file://components/ServiceWorkerRegister.tsx#L1-L21)
-- [sw.js:1-60](file://public/sw.js#L1-L60)
-- [subscribe route:1-23](file://app/api/notiﬁcations/subscribe/route.ts#L1-L23)
-- [unsubscribe route:1-18](file://app/api/notiﬁcations/unsubscribe/route.ts#L1-L18)
-- [vapid-public-key route:1-12](file://app/api/notiﬁcations/vapid-public-key/route.ts#L1-L12)
-- [push.service.ts:1-178](file://lib/services/push.service.ts#L1-L178)
+- [useNotifications.ts:1-158](file://lib/useNotifications.ts#L1-L158)
+- [ServiceWorkerRegister.tsx:1-43](file://components/ServiceWorkerRegister.tsx#L1-L43)
+- [sw.js:1-172](file://public/sw.js#L1-L172)
+- [subscribe route:1-22](file://app/api/notifications/subscribe/route.ts#L1-L22)
+- [unsubscribe route:1-18](file://app/api/notifications/unsubscribe/route.ts#L1-L18)
+- [vapid-public-key route:1-12](file://app/api/notifications/vapid-public-key/route.ts#L1-L12)
+- [push.service.ts:1-177](file://lib/services/push.service.ts#L1-L177)
 - [notification.schema.ts:1-20](file://lib/validation/notification.schema.ts#L1-L20)
-- [env.ts:52-62](file://lib/config/env.ts#L52-L62)
+- [env.ts:97-107](file://lib/config/env.ts#L97-L107)
 - [schema.prisma:95-105](file://prisma/schema.prisma#L95-L105)
-- [migration.sql:1-20](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql#L1-L20)
 
 **Section sources**
 - [NotificationPrompt.tsx:1-89](file://components/NotificationPrompt.tsx#L1-L89)
-- [useNotifications.ts:1-155](file://lib/useNotifications.ts#L1-L155)
-- [ServiceWorkerRegister.tsx:1-21](file://components/ServiceWorkerRegister.tsx#L1-L21)
-- [sw.js:1-60](file://public/sw.js#L1-L60)
-- [subscribe route:1-23](file://app/api/notiﬁcations/subscribe/route.ts#L1-L23)
-- [unsubscribe route:1-18](file://app/api/notiﬁcations/unsubscribe/route.ts#L1-L18)
-- [vapid-public-key route:1-12](file://app/api/notiﬁcations/vapid-public-key/route.ts#L1-L12)
-- [push.service.ts:1-178](file://lib/services/push.service.ts#L1-L178)
+- [useNotifications.ts:1-158](file://lib/useNotifications.ts#L1-L158)
+- [ServiceWorkerRegister.tsx:1-43](file://components/ServiceWorkerRegister.tsx#L1-L43)
+- [sw.js:1-172](file://public/sw.js#L1-L172)
+- [subscribe route:1-22](file://app/api/notifications/subscribe/route.ts#L1-L22)
+- [unsubscribe route:1-18](file://app/api/notifications/unsubscribe/route.ts#L1-L18)
+- [vapid-public-key route:1-12](file://app/api/notifications/vapid-public-key/route.ts#L1-L12)
+- [push.service.ts:1-177](file://lib/services/push.service.ts#L1-L177)
 - [notification.schema.ts:1-20](file://lib/validation/notification.schema.ts#L1-L20)
-- [env.ts:52-62](file://lib/config/env.ts#L52-L62)
+- [env.ts:97-107](file://lib/config/env.ts#L97-L107)
 - [schema.prisma:95-105](file://prisma/schema.prisma#L95-L105)
-- [migration.sql:1-20](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql#L1-L20)
 
 ## Core Components
 - Client hook for permissions, subscription state, and lifecycle: useNotifications
@@ -104,7 +103,7 @@ SW --> |"Push events"| PS
 - Server-side push service with VAPID, DB persistence, and sending utilities: lib/services/push.service.ts
 - Validation schemas for subscription payloads: lib/validation/notification.schema.ts
 - Environment configuration for VAPID keys: lib/config/env.ts
-- Database model and migration for subscriptions: prisma/schema.prisma and migration
+- Database model and migration for subscriptions: prisma/schema.prisma
 
 Key responsibilities:
 - Permission handling and subscription CRUD via API routes
@@ -113,14 +112,13 @@ Key responsibilities:
 - Sending notifications with payload shaping and cleanup of invalid endpoints
 
 **Section sources**
-- [useNotifications.ts:1-155](file://lib/useNotifications.ts#L1-L155)
+- [useNotifications.ts:1-158](file://lib/useNotifications.ts#L1-L158)
 - [NotificationPrompt.tsx:1-89](file://components/NotificationPrompt.tsx#L1-L89)
-- [sw.js:1-60](file://public/sw.js#L1-L60)
-- [push.service.ts:1-178](file://lib/services/push.service.ts#L1-L178)
+- [sw.js:1-172](file://public/sw.js#L1-L172)
+- [push.service.ts:1-177](file://lib/services/push.service.ts#L1-L177)
 - [notification.schema.ts:1-20](file://lib/validation/notification.schema.ts#L1-L20)
-- [env.ts:52-62](file://lib/config/env.ts#L52-L62)
+- [env.ts:97-107](file://lib/config/env.ts#L97-L107)
 - [schema.prisma:95-105](file://prisma/schema.prisma#L95-L105)
-- [migration.sql:1-20](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql#L1-L20)
 
 ## Architecture Overview
 The flow integrates browser APIs, a service worker, Next.js API routes, and a server-side service that persists subscriptions and sends push messages using web-push.
@@ -134,7 +132,7 @@ participant SW as "public/sw.js"
 participant API as "Next.js API Routes"
 participant Svc as "push.service.ts"
 participant Env as "env.ts"
-participant DB as "PostgreSQL (Prisma)"
+participant DB as "SQLite (Prisma)"
 Prompt->>Hook : requestPermission()
 Hook->>Browser : Notification.requestPermission()
 alt granted
@@ -161,13 +159,13 @@ SW->>SW : showNotification(options)
 ```
 
 **Diagram sources**
-- [useNotifications.ts:43-114](file://lib/useNotifications.ts#L43-L114)
+- [useNotifications.ts:43-117](file://lib/useNotifications.ts#L43-L117)
 - [NotificationPrompt.tsx:27-38](file://components/NotificationPrompt.tsx#L27-L38)
-- [sw.js:11-32](file://public/sw.js#L11-L32)
-- [vapid-public-key route:4-11](file://app/api/notiﬁcations/vapid-public-key/route.ts#L4-L11)
-- [subscribe route:7-22](file://app/api/notiﬁcations/subscribe/route.ts#L7-L22)
+- [sw.js:123-144](file://public/sw.js#L123-L144)
+- [vapid-public-key route:4-11](file://app/api/notifications/vapid-public-key/route.ts#L4-L11)
+- [subscribe route:7-22](file://app/api/notifications/subscribe/route.ts#L7-L22)
 - [push.service.ts:39-77](file://lib/services/push.service.ts#L39-L77)
-- [env.ts:52-62](file://lib/config/env.ts#L52-L62)
+- [env.ts:97-107](file://lib/config/env.ts#L97-L107)
 
 ## Detailed Component Analysis
 
@@ -196,12 +194,12 @@ ShowPrompt --> End
 
 **Diagram sources**
 - [useNotifications.ts:11-20](file://lib/useNotifications.ts#L11-L20)
-- [useNotifications.ts:43-114](file://lib/useNotifications.ts#L43-L114)
-- [vapid-public-key route:4-11](file://app/api/notiﬁcations/vapid-public-key/route.ts#L4-L11)
-- [subscribe route:7-22](file://app/api/notiﬁcations/subscribe/route.ts#L7-L22)
+- [useNotifications.ts:43-117](file://lib/useNotifications.ts#L43-L117)
+- [vapid-public-key route:4-11](file://app/api/notifications/vapid-public-key/route.ts#L4-L11)
+- [subscribe route:7-22](file://app/api/notifications/subscribe/route.ts#L7-L22)
 
 **Section sources**
-- [useNotifications.ts:1-155](file://lib/useNotifications.ts#L1-L155)
+- [useNotifications.ts:1-158](file://lib/useNotifications.ts#L1-L158)
 
 ### UI Prompt (NotificationPrompt)
 - Renders only when supported, not subscribed, and permission is default
@@ -212,9 +210,10 @@ ShowPrompt --> End
 - [NotificationPrompt.tsx:1-89](file://components/NotificationPrompt.tsx#L1-L89)
 
 ### Service Worker (public/sw.js)
-- Installs and activates quickly
+- Installs and activates quickly with PWA caching capabilities
 - Handles push events: parses JSON payload, builds options, shows notification
 - Handles notificationclick: closes notification, focuses or navigates to URL from data
+- Implements network-first and cache-first strategies for optimal performance
 
 ```mermaid
 flowchart TD
@@ -228,11 +227,11 @@ Click --> |No| End(["Done"])
 ```
 
 **Diagram sources**
-- [sw.js:11-32](file://public/sw.js#L11-L32)
-- [sw.js:34-59](file://public/sw.js#L34-L59)
+- [sw.js:123-144](file://public/sw.js#L123-L144)
+- [sw.js:146-171](file://public/sw.js#L146-L171)
 
 **Section sources**
-- [sw.js:1-60](file://public/sw.js#L1-L60)
+- [sw.js:1-172](file://public/sw.js#L1-L172)
 
 ### Server Push Service (push.service.ts)
 - VAPID configuration: lazy initialization via ensureVapidConfigured using env.vapid
@@ -274,13 +273,13 @@ PushService --> Prisma : "persists subscriptions"
 ```
 
 **Diagram sources**
-- [push.service.ts:1-178](file://lib/services/push.service.ts#L1-L178)
-- [env.ts:52-62](file://lib/config/env.ts#L52-L62)
+- [push.service.ts:1-177](file://lib/services/push.service.ts#L1-L177)
+- [env.ts:97-107](file://lib/config/env.ts#L97-L107)
 - [schema.prisma:95-105](file://prisma/schema.prisma#L95-L105)
 
 **Section sources**
-- [push.service.ts:1-178](file://lib/services/push.service.ts#L1-L178)
-- [env.ts:52-62](file://lib/config/env.ts#L52-L62)
+- [push.service.ts:1-177](file://lib/services/push.service.ts#L1-L177)
+- [env.ts:97-107](file://lib/config/env.ts#L97-L107)
 - [schema.prisma:95-105](file://prisma/schema.prisma#L95-L105)
 
 ### API Routes
@@ -315,16 +314,16 @@ A-->>C : ok
 ```
 
 **Diagram sources**
-- [vapid-public-key route:4-11](file://app/api/notiﬁcations/vapid-public-key/route.ts#L4-L11)
-- [subscribe route:7-22](file://app/api/notiﬁcations/subscribe/route.ts#L7-L22)
-- [unsubscribe route:7-17](file://app/api/notiﬁcations/unsubscribe/route.ts#L7-L17)
+- [vapid-public-key route:4-11](file://app/api/notifications/vapid-public-key/route.ts#L4-L11)
+- [subscribe route:7-22](file://app/api/notifications/subscribe/route.ts#L7-L22)
+- [unsubscribe route:7-17](file://app/api/notifications/unsubscribe/route.ts#L7-L17)
 - [notification.schema.ts:3-20](file://lib/validation/notification.schema.ts#L3-L20)
 - [push.service.ts:39-83](file://lib/services/push.service.ts#L39-L83)
 
 **Section sources**
-- [vapid-public-key route:1-12](file://app/api/notiﬁcations/vapid-public-key/route.ts#L1-L12)
-- [subscribe route:1-23](file://app/api/notiﬁcations/subscribe/route.ts#L1-L23)
-- [unsubscribe route:1-18](file://app/api/notiﬁcations/unsubscribe/route.ts#L1-L18)
+- [vapid-public-key route:1-12](file://app/api/notifications/vapid-public-key/route.ts#L1-L12)
+- [subscribe route:1-22](file://app/api/notifications/subscribe/route.ts#L1-L22)
+- [unsubscribe route:1-18](file://app/api/notifications/unsubscribe/route.ts#L1-L18)
 - [notification.schema.ts:1-20](file://lib/validation/notification.schema.ts#L1-L20)
 
 ### Data Model and Storage
@@ -335,7 +334,6 @@ A-->>C : ok
 
 **Section sources**
 - [schema.prisma:95-105](file://prisma/schema.prisma#L95-L105)
-- [migration.sql:1-20](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql#L1-L20)
 
 ## Dependency Analysis
 - Client depends on:
@@ -365,18 +363,18 @@ SW["public/sw.js"] --> |"push events"| PS
 ```
 
 **Diagram sources**
-- [useNotifications.ts:74-114](file://lib/useNotifications.ts#L74-L114)
-- [vapid-public-key route:4-11](file://app/api/notiﬁcations/vapid-public-key/route.ts#L4-L11)
-- [subscribe route:7-22](file://app/api/notiﬁcations/subscribe/route.ts#L7-L22)
-- [unsubscribe route:7-17](file://app/api/notiﬁcations/unsubscribe/route.ts#L7-L17)
-- [push.service.ts:1-178](file://lib/services/push.service.ts#L1-L178)
-- [env.ts:52-62](file://lib/config/env.ts#L52-L62)
-- [sw.js:11-32](file://public/sw.js#L11-L32)
+- [useNotifications.ts:74-117](file://lib/useNotifications.ts#L74-L117)
+- [vapid-public-key route:4-11](file://app/api/notifications/vapid-public-key/route.ts#L4-L11)
+- [subscribe route:7-22](file://app/api/notifications/subscribe/route.ts#L7-L22)
+- [unsubscribe route:7-17](file://app/api/notifications/unsubscribe/route.ts#L7-L17)
+- [push.service.ts:1-177](file://lib/services/push.service.ts#L1-L177)
+- [env.ts:97-107](file://lib/config/env.ts#L97-L107)
+- [sw.js:123-144](file://public/sw.js#L123-L144)
 
 **Section sources**
-- [useNotifications.ts:1-155](file://lib/useNotifications.ts#L1-L155)
-- [push.service.ts:1-178](file://lib/services/push.service.ts#L1-L178)
-- [env.ts:52-62](file://lib/config/env.ts#L52-L62)
+- [useNotifications.ts:1-158](file://lib/useNotifications.ts#L1-L158)
+- [push.service.ts:1-177](file://lib/services/push.service.ts#L1-L177)
+- [env.ts:97-107](file://lib/config/env.ts#L97-L107)
 
 ## Performance Considerations
 - Fan-out delivery uses Promise.allSettled to avoid blocking on slow endpoints
@@ -384,8 +382,7 @@ SW["public/sw.js"] --> |"push events"| PS
 - Invalid endpoints are pruned automatically on 404/410 responses
 - Service worker skipWaiting and clients.claim reduce activation overhead
 - Avoid heavy work in push handlers; keep payload small and deterministic
-
-[No sources needed since this section provides general guidance]
+- PWA caching strategies optimize resource loading and offline functionality
 
 ## Troubleshooting Guide
 Common issues and resolutions:
@@ -409,11 +406,13 @@ Common issues and resolutions:
   - Action: Use userVisibleOnly: true, provide fallback icons, and test on Chrome, Firefox, Safari, Edge
 
 **Section sources**
-- [env.ts:52-62](file://lib/config/env.ts#L52-L62)
+- [env.ts:97-107](file://lib/config/env.ts#L97-L107)
 - [notification.schema.ts:3-20](file://lib/validation/notification.schema.ts#L3-L20)
-- [useNotifications.ts:43-114](file://lib/useNotifications.ts#L43-L114)
-- [sw.js:1-60](file://public/sw.js#L1-L60)
+- [useNotifications.ts:43-117](file://lib/useNotifications.ts#L43-L117)
+- [sw.js:1-172](file://public/sw.js#L1-L172)
 - [push.service.ts:89-110](file://lib/services/push.service.ts#L89-L110)
 
 ## Conclusion
-Unimarket’s push notification system integrates browser APIs, a lightweight service worker, secure VAPID-based authentication, and robust server-side delivery with database-backed subscription management. The design emphasizes safety (fail-closed VAPID checks), correctness (input validation), and maintainability (clear separation between client, API, and service layers). With proper configuration and monitoring, it delivers reliable, cross-browser notifications while respecting user consent and platform constraints.
+Unimarket's push notification system integrates browser APIs, a lightweight service worker, secure VAPID-based authentication, and robust server-side delivery with database-backed subscription management. The design emphasizes safety (fail-closed VAPID checks), correctness (input validation), and maintainability (clear separation between client, API, and service layers). With proper configuration and monitoring, it delivers reliable, cross-browser notifications while respecting user consent and platform constraints.
+
+**Updated** The current implementation maintains the PushSubscription database model and all related functionality. However, as noted in the update requirements, this feature may require re-implementation or removal from feature lists if the PushSubscription model is dropped from the schema in future iterations. Teams should monitor the database schema changes and plan accordingly for potential architectural shifts.

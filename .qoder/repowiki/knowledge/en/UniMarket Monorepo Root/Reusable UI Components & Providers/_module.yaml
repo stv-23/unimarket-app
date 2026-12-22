@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: components
+title: Reusable UI Components & Providers
+scope:
+    - components/
+source_files: []
+depends_on: []
+related_to:
+    - path: lib/core

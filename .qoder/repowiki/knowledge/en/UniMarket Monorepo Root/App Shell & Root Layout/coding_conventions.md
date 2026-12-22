@@ -1,0 +1,4 @@
+- Global design tokens are declared as CSS custom properties under `:root` and exposed to Tailwind through a `@theme inline` block rather than using Tailwind's config file.
+- The root layout wraps all route content inside nested context providers (`AuthProvider`, `FavoritesProvider`) so child pages consume state via hooks like `useAuth()`.
+- Client-only pages opt into interactivity by placing `'use client';` at the top of the file instead of relying on server components.
+- PWA assets (icons, manifest URL, theme color) are declared consistently across `metadata` in `layout.tsx` and the `MetadataRoute.Manifest` in `manifest.ts`.

@@ -1,0 +1,5 @@
+Four flat test files under `tests/`, each grouped by concern:
+- `auth.test.ts` verifies JWT signing/verification across Node (`verifySessionToken`) and Edge WebCrypto (`verifyEdgeJwt`), bcrypt password hashing, and OTP/email challenge cookies.
+- `http.test.ts` covers ID parsing, sliding-window rate limiting, and Cloudinary public-ID extraction.
+- `validation.test.ts` asserts Zod schemas from `@/lib/validation/*` (auth, product, user, order, chat).
+- `services.test.ts` is the largest file: it uses `vi.hoisted` + `vi.mock` to stub `@/lib/prisma` (a hand-rolled mock object exposing `product`, `order`, `orderItem`, `conversation`, `message`, `user`, `category`, `$transaction`) and side-effect modules (`push.service`, `media.service`). Domain service functions are imported lazily via dynamic `await import()` inside each `it` so mocks settle before use. Tests assert business invariants — ownership checks throwing `ForbiddenError`, self-purchase blocking, optimistic-concurrency failures via `updateMany.count === 0`, race-condition-safe purchase creation, seller notifications on reservation/cancellation, anti-IDOR on chat, and deterministic Spanish fallback replies.

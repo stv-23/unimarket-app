@@ -1,1 +1,0 @@
-Vitest unit tests covering auth primitives, HTTP helpers, domain services with mocked Prisma, and Zod validation schemas for the UniMarket application.

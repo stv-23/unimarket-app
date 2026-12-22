@@ -1,1 +1,0 @@
-Next.js 16 App Router with TypeScript, Tailwind CSS v4, Prisma + PostgreSQL, Vitest for unit tests, ESLint v9, and edge-compatible JWT verification via `jsonwebtoken`.

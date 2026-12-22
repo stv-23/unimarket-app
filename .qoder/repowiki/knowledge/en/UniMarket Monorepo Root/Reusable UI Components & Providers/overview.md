@@ -1,0 +1,1 @@
+Reusable React client components, Tailwind-based UI primitives, React Context providers, and layout shell that compose the UniMarket Next.js app router UI.

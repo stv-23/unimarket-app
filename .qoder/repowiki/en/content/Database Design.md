@@ -3,16 +3,10 @@
 <cite>
 **Referenced Files in This Document**
 - [schema.prisma](file://prisma/schema.prisma)
-- [20251116181906_init/migration.sql](file://prisma/migrations/20251116181906_init/migration.sql)
-- [20251116182440_add_name_field/migration.sql](file://prisma/migrations/20251116182440_add_name_field/migration.sql)
-- [20251121000411_init_marketplace/migration.sql](file://prisma/migrations/20251121000411_init_marketplace/migration.sql)
-- [20251121001728_add_chat_and_password_reset/migration.sql](file://prisma/migrations/20251121001728_add_chat_and_password_reset/migration.sql)
-- [20251121003930_add_is_sold_retry/migration.sql](file://prisma/migrations/20251121003930_add_is_sold_retry/migration.sql)
-- [20251122011049_add_profile_fields/migration.sql](file://prisma/migrations/20251122011049_add_profile_fields/migration.sql)
-- [20251126001536_add_terms_acceptance_fields/migration.sql](file://prisma/migrations/20251126001536_add_terms_acceptance_fields/migration.sql)
-- [20251128010435_add_profile_picture/migration.sql](file://prisma/migrations/20251128010435_add_profile_picture/migration.sql)
-- [20251202003704_add_push_subscriptions/migration.sql](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql)
+- [migration.sql](file://prisma/migrations/20261222142736_init_sqlite/migration.sql)
+- [migration_lock.toml](file://prisma/migrations/migration_lock.toml)
 - [seed.ts](file://prisma/seed.ts)
+- [env.example](file://env.example)
 - [SECURITY.md](file://docs/SECURITY.md)
 </cite>
 
@@ -31,8 +25,10 @@
 ## Introduction
 This document provides comprehensive data model documentation for the UniMarket database schema. It details entity relationships, field definitions, constraints, indexes, referential integrity rules, and lifecycle management practices. It also covers security considerations, migration strategy, and seeding approaches to support development and production environments.
 
+**Updated** The database has been migrated from PostgreSQL/Prisma to SQLite, simplifying the setup process by eliminating the need for a separate database server installation. All previous Prisma migration files have been consolidated into a single SQLite initialization migration.
+
 ## Project Structure
-The database schema is defined using Prisma with PostgreSQL as the provider. Migrations are versioned under prisma/migrations, and a seed script initializes default categories. The schema includes core marketplace entities (User, Product, Category), transactional entities (Order, OrderItem), communication entities (Conversation, Message), and push notification subscriptions (PushSubscription).
+The database schema is defined using Prisma with SQLite as the provider. Migrations are versioned under prisma/migrations, and a seed script initializes default categories. The schema includes core marketplace entities (User, Product, Category), transactional entities (Order, OrderItem), communication entities (Conversation, Message), and push notification subscriptions (PushSubscription).
 
 ```mermaid
 graph TB
@@ -42,7 +38,7 @@ B["migrations/*"]
 C["seed.ts"]
 end
 subgraph "Runtime"
-D["PostgreSQL"]
+D["SQLite Database File"]
 end
 A --> B
 B --> D
@@ -51,7 +47,7 @@ C --> D
 
 **Diagram sources**
 - [schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
-- [20251121000411_init_marketplace/migration.sql:1-61](file://prisma/migrations/20251121000411_init_marketplace/migration.sql#L1-L61)
+- [migration.sql:1-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L1-L123)
 - [seed.ts:1-27](file://prisma/seed.ts#L1-L27)
 
 **Section sources**
@@ -168,8 +164,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Diagram sources**
 - [schema.prisma:10-105](file://prisma/schema.prisma#L10-L105)
-- [20251121001728_add_chat_and_password_reset/migration.sql:1-58](file://prisma/migrations/20251121001728_add_chat_and_password_reset/migration.sql#L1-L58)
-- [20251202003704_add_push_subscriptions/migration.sql:1-21](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql#L1-L21)
+- [migration.sql:1-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L1-L123)
 
 ## Detailed Component Analysis
 
@@ -194,10 +189,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:10-26](file://prisma/schema.prisma#L10-L26)
-- [20251116181906_init/migration.sql:1-11](file://prisma/migrations/20251116181906_init/migration.sql#L1-L11)
-- [20251122011049_add_profile_fields/migration.sql:1-5](file://prisma/migrations/20251122011049_add_profile_fields/migration.sql#L1-L5)
-- [20251126001536_add_terms_acceptance_fields/migration.sql:1-4](file://prisma/migrations/20251126001536_add_terms_acceptance_fields/migration.sql#L1-L4)
-- [20251128010435_add_profile_picture/migration.sql](file://prisma/migrations/20251128010435_add_profile_picture/migration.sql)
+- [migration.sql:1-13](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L1-L13)
 
 ### Product
 - Fields:
@@ -220,7 +212,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:28-41](file://prisma/schema.prisma#L28-L41)
-- [20251121000411_init_marketplace/migration.sql:1-61](file://prisma/migrations/20251121000411_init_marketplace/migration.sql#L1-L61)
+- [migration.sql:15-28](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L15-L28)
 
 ### Category
 - Fields:
@@ -233,7 +225,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:43-47](file://prisma/schema.prisma#L43-L47)
-- [20251121000411_init_marketplace/migration.sql:15-21](file://prisma/migrations/20251121000411_init_marketplace/migration.sql#L15-L21)
+- [migration.sql:30-34](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L30-L34)
 
 ### Order
 - Fields:
@@ -248,7 +240,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:49-56](file://prisma/schema.prisma#L49-L56)
-- [20251121000411_init_marketplace/migration.sql:23-31](file://prisma/migrations/20251121000411_init_marketplace/migration.sql#L23-L31)
+- [migration.sql:36-43](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L36-L43)
 
 ### OrderItem
 - Fields:
@@ -264,7 +256,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:58-66](file://prisma/schema.prisma#L58-L66)
-- [20251121000411_init_marketplace/migration.sql:33-42](file://prisma/migrations/20251121000411_init_marketplace/migration.sql#L33-L42)
+- [migration.sql:45-54](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L45-L54)
 
 ### Conversation
 - Fields:
@@ -277,7 +269,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:68-74](file://prisma/schema.prisma#L68-L74)
-- [20251121001728_add_chat_and_password_reset/migration.sql:1-8](file://prisma/migrations/20251121001728_add_chat_and_password_reset/migration.sql#L1-L8)
+- [migration.sql:56-61](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L56-L61)
 
 ### Message
 - Fields:
@@ -294,7 +286,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:76-85](file://prisma/schema.prisma#L76-L85)
-- [20251121001728_add_chat_and_password_reset/migration.sql:10-20](file://prisma/migrations/20251121001728_add_chat_and_password_reset/migration.sql#L10-L20)
+- [migration.sql:63-73](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L63-L73)
 
 ### PasswordResetToken
 - Fields:
@@ -308,7 +300,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:87-93](file://prisma/schema.prisma#L87-L93)
-- [20251121001728_add_chat_and_password_reset/migration.sql:22-31](file://prisma/migrations/20251121001728_add_chat_and_password_reset/migration.sql#L22-L31)
+- [migration.sql:75-82](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L75-L82)
 
 ### PushSubscription
 - Fields:
@@ -326,7 +318,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:95-105](file://prisma/schema.prisma#L95-L105)
-- [20251202003704_add_push_subscriptions/migration.sql:1-21](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql#L1-L21)
+- [migration.sql:84-93](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L84-L93)
 
 ## Dependency Analysis
 Referential integrity and cascading behavior:
@@ -355,9 +347,7 @@ User --> |1..*| PushSubscription["PushSubscription"]
 
 **Diagram sources**
 - [schema.prisma:10-105](file://prisma/schema.prisma#L10-L105)
-- [20251121000411_init_marketplace/migration.sql:44-61](file://prisma/migrations/20251121000411_init_marketplace/migration.sql#L44-L61)
-- [20251121001728_add_chat_and_password_reset/migration.sql:41-58](file://prisma/migrations/20251121001728_add_chat_and_password_reset/migration.sql#L41-L58)
-- [20251202003704_add_push_subscriptions/migration.sql:13-21](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql#L13-L21)
+- [migration.sql:1-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L1-L123)
 
 **Section sources**
 - [schema.prisma:10-105](file://prisma/schema.prisma#L10-L105)
@@ -390,15 +380,16 @@ Common issues and resolutions:
   - Cascade deletes apply to PushSubscription and Conversation join rows; verify expected behavior.
 - Validation failures:
   - Application-level Zod schemas enforce strong passwords, positive prices, and allowed profile picture domains; ensure payloads comply before DB writes.
+- SQLite-specific considerations:
+  - SQLite uses file-based storage; ensure proper file permissions and backup strategies.
+  - Limited concurrent write operations compared to client-server databases.
+  - No separate database server process to manage or monitor.
 
 **Section sources**
-- [20251116181906_init/migration.sql:10-11](file://prisma/migrations/20251116181906_init/migration.sql#L10-L11)
-- [20251121000411_init_marketplace/migration.sql:44-61](file://prisma/migrations/20251121000411_init_marketplace/migration.sql#L44-L61)
-- [20251121001728_add_chat_and_password_reset/migration.sql:41-58](file://prisma/migrations/20251121001728_add_chat_and_password_reset/migration.sql#L41-L58)
-- [20251202003704_add_push_subscriptions/migration.sql:13-21](file://prisma/migrations/20251202003704_add_push_subscriptions/migration.sql#L13-L21)
+- [migration.sql:104-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L104-L123)
 
 ## Conclusion
-The UniMarket database schema models a robust marketplace with clear separation of concerns across users, products, orders, and communications. Strong referential integrity, strategic indexes, and application-layer validations ensure data quality and performance. Security measures include hashed passwords, digested reset tokens, and strict input validation. Migration versioning and seeding support consistent environment setup.
+The UniMarket database schema models a robust marketplace with clear separation of concerns across users, products, orders, and communications. Strong referential integrity, strategic indexes, and application-layer validations ensure data quality and performance. Security measures include hashed passwords, digested reset tokens, and strict input validation. The migration to SQLite simplifies deployment while maintaining full functionality through Prisma's abstraction layer. Migration versioning and seeding support consistent environment setup.
 
 [No sources needed since this section summarizes without analyzing specific files]
 
@@ -424,10 +415,12 @@ The UniMarket database schema models a robust marketplace with clear separation 
 - Version control: Each change is captured as a migration SQL file under prisma/migrations.
 - Apply migrations: Use Prisma CLI to migrate the database to the latest schema.
 - Rollback: Drop the database or revert to a previous migration state; ensure backups before destructive operations.
-- Lock file: migration_lock.toml pins the provider to PostgreSQL.
+- Lock file: migration_lock.toml pins the provider to SQLite.
+- **Updated** The database provider has been changed from PostgreSQL to SQLite, eliminating the need for a separate database server installation. The DATABASE_URL now points to a local SQLite file (default: prisma/dev.db).
 
 **Section sources**
-- [migration_lock.toml:1-3](file://prisma/migrations/migration_lock.toml#L1-L3)
+- [migration_lock.toml:1-4](file://prisma/migrations/migration_lock.toml#L1-L4)
+- [env.example:1-3](file://env.example#L1-L3)
 
 ### Seeding Strategies for Development
 - Default categories are seeded using upsert to avoid duplicates.
@@ -435,3 +428,13 @@ The UniMarket database schema models a robust marketplace with clear separation 
 
 **Section sources**
 - [seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+
+### SQLite-Specific Configuration
+- Database file location: Relative path configured in DATABASE_URL (default: ./dev.db relative to prisma directory).
+- No separate server process required; SQLite operates as an embedded database.
+- File-based storage requires proper backup procedures for the .db file.
+- Concurrency limitations: SQLite handles concurrent reads well but may have write contention under heavy load.
+
+**Section sources**
+- [env.example:1-3](file://env.example#L1-L3)
+- [schema.prisma:5-8](file://prisma/schema.prisma#L5-L8)

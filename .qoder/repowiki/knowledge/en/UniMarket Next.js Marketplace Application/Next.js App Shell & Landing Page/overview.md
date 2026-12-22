@@ -1,1 +1,0 @@
-Root layout, client-side landing page, global CSS theme, and PWA manifest that bootstrap the UniMarket Next.js application with providers, theming, and installability.

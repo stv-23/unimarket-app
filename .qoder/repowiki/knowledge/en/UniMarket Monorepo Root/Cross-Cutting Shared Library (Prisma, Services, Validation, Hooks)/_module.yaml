@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: lib
+title: Cross-Cutting Shared Library (Prisma, Services, Validation, Hooks)
+scope:
+    - lib/
+source_files: []
+depends_on: []
+related_to:
+    - path: app_pages
+    - path: database
+    - path: tests

@@ -1,1 +1,0 @@
-Cross-cutting shared primitives for the app: a singleton Prisma client, domain DTO types, a debounced-value React hook, and push-notification helpers re-exported from the services layer.

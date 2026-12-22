@@ -1,0 +1,5 @@
+Three standalone Markdown documents form the project's spec layer with no code imports or execution:
+- `API.md` catalogs every `/api/*` endpoint in tables of Method | Route | Auth | Description, covering auth (`/api/auth/*`), user/media (`/api/user/*`, `/api/upload/*`), marketplace (`/api/products/*`, `/api/categories`), chat/AI (`/api/chat/*`), orders/users/reports (`/api/orders`, `/api/users/[id]`, `/api/reports`), and push notifications (`/api/notifications/*`).
+- `ARCHITECTURE.md` defines the layering contract: thin `app/api/**/route.ts` controllers → `lib/services/*.ts` domain services (auth, product, chat, user, media, email, push) → `lib/prisma.ts` SQLite singleton, plus a dependency diagram, module responsibility table, and critical flows (authentication/session via HS256 JWT + `proxy.ts` route protection, atomic account deletion).
+- `SECURITY.md` enumerates implemented controls (HttpOnly cookies, HS256 fail-closed config, Zod validation, magic-byte upload inspection, HSTS/CSP headers).
+The docs are read-only references consumed by developers; they do not import or execute code.

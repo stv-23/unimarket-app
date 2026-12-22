@@ -1,1 +1,0 @@
-Database URL must be provided via the `DATABASE_URL` environment variable referenced in `schema.prisma`; run `npx prisma migrate deploy` to apply migrations from `migrations/` and `npx prisma db seed` to execute `seed.ts`.

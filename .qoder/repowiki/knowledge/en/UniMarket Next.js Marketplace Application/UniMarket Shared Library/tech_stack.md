@@ -1,1 +1,0 @@
-Prisma client singleton pattern across server modules; TypeScript interfaces as the shared contract between server services and client-facing DTOs; Next.js `'use client'` directive to separate server vs. client modules.

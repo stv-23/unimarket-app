@@ -1,0 +1,1 @@
+Next.js App Router with TypeScript, Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline`), Sonner for toast notifications, and a Next.js runtime-generated PWA manifest served at `/manifest.webmanifest`.

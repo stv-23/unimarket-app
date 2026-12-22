@@ -1,1 +1,0 @@
-Plain Markdown; content references Next.js App Router (`app/api/**/route.ts`, `proxy.ts`), Prisma, Zod, bcryptjs, Web Crypto API, Cloudinary, Resend, Google Gemini via Vercel AI SDK, and Web Push/VAPID.

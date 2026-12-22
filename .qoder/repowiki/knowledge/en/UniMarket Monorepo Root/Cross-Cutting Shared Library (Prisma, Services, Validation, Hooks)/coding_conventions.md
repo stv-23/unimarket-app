@@ -1,0 +1,5 @@
+- Server-side utilities that hold stateful resources (Prisma client, SMTP transporter) are exported as module-level singletons cached on `globalThis` or a local variable to reuse connections.
+- Environment variables are accessed exclusively through the typed getters in `lib/config/env.ts`, which throw on missing required secrets and expose an `isConfigured` flag per subsystem.
+- Domain DTOs live in `lib/types.ts` and are imported by services, validators, and route handlers instead of being redefined per layer.
+- Client-only React hooks are prefixed with `use` and begin with the `'use client'` directive.
+- Validation helpers return `string | null` error messages (or `null` when valid) and are paired with shared field-input CSS classes from `validation/form.ts`.

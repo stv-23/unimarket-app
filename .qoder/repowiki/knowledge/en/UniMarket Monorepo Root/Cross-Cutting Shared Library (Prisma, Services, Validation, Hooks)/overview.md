@@ -1,0 +1,1 @@
+Flat shared package consumed by both Next.js API routes and React components, centralizing Prisma access, server services, validation schemas, typed env config, and client hooks behind a single import surface.
