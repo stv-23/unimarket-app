@@ -13,8 +13,22 @@ jobs:
   verify:
     name: Typecheck, Lint, Build & Audit
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: unimarket
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
-      DATABASE_URL: "file:./prisma/ci.db"
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/unimarket?schema=public"
       JWT_SECRET: "ci-placeholder-jwt-secret-not-for-production-32bytes"
 
     steps:

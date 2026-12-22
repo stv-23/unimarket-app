@@ -47,7 +47,7 @@ Este documento describe los principios de diseño aplicados en **UniMarket** par
                     └── push.service.ts   ──► Web Push
                     │
                     ▼
-               lib/prisma.ts (Singleton SQLite)
+               lib/prisma.ts (Singleton PostgreSQL)
 ```
 
 ---

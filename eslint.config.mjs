@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Prisma generated client
     "lib/generated/**",
+    // Local Vercel CLI temp/deploy artifacts
+    ".vercel-tmp/**",
+    ".vercel/**",
   ]),
 ]);
 
