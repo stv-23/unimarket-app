@@ -1,1 +1,1 @@
-Flat shared package consumed by both Next.js API routes and React components, centralizing Prisma access, server services, validation schemas, typed env config, and client hooks behind a single import surface.
+Cross-cutting library that wires Prisma, typed domain DTOs, environment config, validation schemas, server services, and client-only React hooks consumed uniformly by routes and UI components.

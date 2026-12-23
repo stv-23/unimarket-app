@@ -3,7 +3,7 @@
 <cite>
 **Referenced Files in This Document**
 - [schema.prisma](file://prisma/schema.prisma)
-- [migration.sql](file://prisma/migrations/20261222142736_init_sqlite/migration.sql)
+- [migration.sql](file://prisma/migrations/20261222173500_init_postgres/migration.sql)
 - [migration_lock.toml](file://prisma/migrations/migration_lock.toml)
 - [seed.ts](file://prisma/seed.ts)
 - [env.example](file://env.example)
@@ -29,10 +29,10 @@
 ## Introduction
 This document provides comprehensive data model documentation for the UniMarket database schema. It details entity relationships, field definitions, constraints, indexes, referential integrity rules, and lifecycle management practices. It also covers security considerations, migration strategy, and seeding approaches to support development and production environments.
 
-The database has been migrated from PostgreSQL to SQLite using Prisma 7 with the Better SQLite3 adapter, simplifying the setup process by eliminating the need for a separate database server installation. All previous Prisma migration files have been consolidated into a single SQLite initialization migration. The configuration system now uses `prisma.config.ts` for centralized database configuration and implements a singleton pattern for the Prisma client to prevent connection pool exhaustion.
+The database has been migrated from SQLite to PostgreSQL using Prisma 7 with the PrismaPg adapter, providing robust enterprise-grade database capabilities with connection pooling and advanced features. The configuration system uses `prisma.config.ts` for centralized database configuration and implements a singleton pattern for the Prisma client to prevent connection pool exhaustion.
 
 ## Project Structure
-The database schema is defined using Prisma with SQLite as the provider. Migrations are versioned under prisma/migrations, and a seed script initializes default categories. The schema includes core marketplace entities (User, Product, Category), transactional entities (Order, OrderItem), communication entities (Conversation, Message), and push notification subscriptions (PushSubscription).
+The database schema is defined using Prisma with PostgreSQL as the provider. Migrations are versioned under prisma/migrations, and a seed script initializes default categories. The schema includes core marketplace entities (User, Product, Category), transactional entities (Order, OrderItem), communication entities (Conversation, Message), and push notification subscriptions (PushSubscription).
 
 ```mermaid
 graph TB
@@ -44,31 +44,36 @@ D["seed.ts"]
 end
 subgraph "Runtime Layer"
 E["lib/prisma.ts"]
-F["@prisma/adapter-better-sqlite3"]
-G["better-sqlite3"]
+F["@prisma/adapter-pg"]
+G["pg"]
+H["connection pooling"]
 end
 subgraph "Storage"
-H["SQLite Database File"]
+I["PostgreSQL Database Server"]
+J["Connection Pool"]
+K["Tables & Indexes"]
 end
 A --> B
 B --> C
-C --> H
-D --> H
+C --> I
+D --> I
 E --> F
 F --> G
 G --> H
+H --> J
+J --> K
 ```
 
 **Diagram sources**
 - [prisma.config.ts:1-14](file://prisma.config.ts#L1-L14)
 - [schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
-- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
-- [migration.sql:1-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L1-L123)
-- [seed.ts:1-32](file://prisma/seed.ts#L1-L32)
+- [lib/prisma.ts:1-30](file://lib/prisma.ts#L1-L30)
+- [migration.sql:1-164](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L1-L164)
+- [seed.ts:1-34](file://prisma/seed.ts#L1-L34)
 
 **Section sources**
 - [schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
-- [seed.ts:1-32](file://prisma/seed.ts#L1-L32)
+- [seed.ts:1-34](file://prisma/seed.ts#L1-L34)
 
 ## Core Components
 The primary entities and their responsibilities:
@@ -180,7 +185,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Diagram sources**
 - [schema.prisma:10-105](file://prisma/schema.prisma#L10-L105)
-- [migration.sql:1-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L1-L123)
+- [migration.sql:1-164](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L1-L164)
 
 ## Detailed Component Analysis
 
@@ -205,7 +210,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:10-26](file://prisma/schema.prisma#L10-L26)
-- [migration.sql:1-13](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L1-L13)
+- [migration.sql:5-18](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L5-L18)
 
 ### Product
 - Fields:
@@ -228,7 +233,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:28-41](file://prisma/schema.prisma#L28-L41)
-- [migration.sql:15-28](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L15-L28)
+- [migration.sql:21-33](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L21-L33)
 
 ### Category
 - Fields:
@@ -241,7 +246,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:43-47](file://prisma/schema.prisma#L43-L47)
-- [migration.sql:30-34](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L30-34)
+- [migration.sql:36-41](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L36-L41)
 
 ### Order
 - Fields:
@@ -256,7 +261,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:49-56](file://prisma/schema.prisma#L49-L56)
-- [migration.sql:36-43](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L36-L43)
+- [migration.sql:44-51](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L44-L51)
 
 ### OrderItem
 - Fields:
@@ -272,7 +277,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:58-66](file://prisma/schema.prisma#L58-L66)
-- [migration.sql:45-54](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L45-L54)
+- [migration.sql:54-62](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L54-L62)
 
 ### Conversation
 - Fields:
@@ -285,7 +290,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:68-74](file://prisma/schema.prisma#L68-L74)
-- [migration.sql:56-61](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L56-L61)
+- [migration.sql:65-71](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L65-L71)
 
 ### Message
 - Fields:
@@ -302,7 +307,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:76-85](file://prisma/schema.prisma#L76-L85)
-- [migration.sql:63-73](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L63-L73)
+- [migration.sql:74-83](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L74-L83)
 
 ### PasswordResetToken
 - Fields:
@@ -316,7 +321,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:87-93](file://prisma/schema.prisma#L87-L93)
-- [migration.sql:75-82](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L75-L82)
+- [migration.sql:86-94](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L86-L94)
 
 ### PushSubscription
 - Fields:
@@ -334,7 +339,7 @@ USER ||--o{ PASSWORD_RESET_TOKEN : "receives"
 
 **Section sources**
 - [schema.prisma:95-105](file://prisma/schema.prisma#L95-L105)
-- [migration.sql:84-93](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L84-L93)
+- [migration.sql:97-106](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L97-L106)
 
 ## Dependency Analysis
 Referential integrity and cascading behavior:
@@ -363,7 +368,7 @@ User --> |1..*| PushSubscription["PushSubscription"]
 
 **Diagram sources**
 - [schema.prisma:10-105](file://prisma/schema.prisma#L10-L105)
-- [migration.sql:1-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L1-L123)
+- [migration.sql:1-164](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L1-L164)
 
 **Section sources**
 - [schema.prisma:10-105](file://prisma/schema.prisma#L10-L105)
@@ -382,6 +387,10 @@ Indexes and query optimization:
   - Add composite indexes for frequent queries such as Product(sellerId, categoryId) and Order(buyerId, createdAt).
   - Consider indexing OrderItem(orderId, productId) if filtering by order or product is common.
   - Use pagination and selective projections for large result sets (e.g., messages in conversations).
+- PostgreSQL-specific optimizations:
+  - Connection pooling configured via PrismaPg adapter for optimal performance.
+  - Utilize PostgreSQL's advanced indexing capabilities for complex queries.
+  - Leverage PostgreSQL's type system for better data integrity and performance.
 
 ## Troubleshooting Guide
 Common issues and resolutions:
@@ -394,22 +403,24 @@ Common issues and resolutions:
   - Cascade deletes apply to PushSubscription and Conversation join rows; verify expected behavior.
 - Validation failures:
   - Application-level Zod schemas enforce strong passwords, positive prices, and allowed profile picture domains; ensure payloads comply before DB writes.
-- SQLite-specific considerations:
-  - SQLite uses file-based storage; ensure proper file permissions and backup strategies.
-  - Limited concurrent write operations compared to client-server databases.
-  - No separate database server process to manage or monitor.
+- PostgreSQL-specific considerations:
+  - Ensure DATABASE_URL points to the correct PostgreSQL connection string.
+  - Verify that the PrismaPg adapter is properly configured in lib/prisma.ts.
+  - Check that prisma.config.ts is correctly set up for migrations and seeding.
+  - Monitor connection pool usage and adjust pool size as needed.
+  - PostgreSQL requires proper server configuration and maintenance for optimal performance.
 - Prisma 7 configuration issues:
-  - Ensure DATABASE_URL points to the correct SQLite file path.
-  - Verify that the Better SQLite3 adapter is properly configured in lib/prisma.ts.
+  - Ensure DATABASE_URL and DATABASE_URL_POOLED are properly configured.
+  - Verify that the PrismaPg adapter is correctly initialized with connection pooling.
   - Check that prisma.config.ts is correctly set up for migrations and seeding.
 
 **Section sources**
-- [migration.sql:104-123](file://prisma/migrations/20261222142736_init_sqlite/migration.sql#L104-L123)
-- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
+- [migration.sql:116-164](file://prisma/migrations/20261222173500_init_postgres/migration.sql#L116-L164)
+- [lib/prisma.ts:1-30](file://lib/prisma.ts#L1-L30)
 - [prisma.config.ts:1-14](file://prisma.config.ts#L1-L14)
 
 ## Conclusion
-The UniMarket database schema models a robust marketplace with clear separation of concerns across users, products, orders, and communications. Strong referential integrity, strategic indexes, and application-layer validations ensure data quality and performance. Security measures include hashed passwords, digested reset tokens, and strict input validation. The migration to SQLite with Prisma 7 and the Better SQLite3 adapter simplifies deployment while maintaining full functionality through Prisma's abstraction layer. The new configuration system with prisma.config.ts and singleton pattern for the Prisma client enhances reliability and prevents connection pool exhaustion. Migration versioning and seeding support consistent environment setup across development and CI/CD pipelines.
+The UniMarket database schema models a robust marketplace with clear separation of concerns across users, products, orders, and communications. Strong referential integrity, strategic indexes, and application-layer validations ensure data quality and performance. Security measures include hashed passwords, digested reset tokens, and strict input validation. The migration to PostgreSQL with Prisma 7 and the PrismaPg adapter provides enterprise-grade database capabilities with connection pooling and advanced features. The new configuration system with prisma.config.ts and singleton pattern for the Prisma client enhances reliability and prevents connection pool exhaustion. Migration versioning and seeding support consistent environment setup across development and CI/CD pipelines.
 
 ## Appendices
 
@@ -431,50 +442,52 @@ The UniMarket database schema models a robust marketplace with clear separation 
 - Version control: Each change is captured as a migration SQL file under prisma/migrations.
 - Apply migrations: Use Prisma CLI to migrate the database to the latest schema.
 - Rollback: Drop the database or revert to a previous migration state; ensure backups before destructive operations.
-- Lock file: migration_lock.toml pins the provider to SQLite.
-- **Updated** The database provider has been changed from PostgreSQL to SQLite, eliminating the need for a separate database server installation. The DATABASE_URL now points to a local SQLite file (default: prisma/dev.db).
+- Lock file: migration_lock.toml pins the provider to PostgreSQL.
+- **Updated** The database provider has been changed from SQLite to PostgreSQL, providing enterprise-grade database capabilities with connection pooling and advanced features. The DATABASE_URL now points to a PostgreSQL connection string (default: postgresql://user:password@localhost:5432/unimarket?schema=public).
 - **Updated** The new Prisma 7 configuration system uses prisma.config.ts for centralized configuration, supporting better environment variable handling and improved migration management.
+- **Updated** Connection pooling is now handled by the PrismaPg adapter with support for both direct and pooled connections via DATABASE_URL and DATABASE_URL_POOLED environment variables.
 
 **Section sources**
 - [migration_lock.toml:1-4](file://prisma/migrations/migration_lock.toml#L1-L4)
-- [env.example:1-3](file://env.example#L1-L3)
+- [env.example:1-5](file://env.example#L1-L5)
 - [prisma.config.ts:1-14](file://prisma.config.ts#L1-L14)
 
 ### Seeding Strategies for Development
 - Default categories are seeded using upsert to avoid duplicates.
-- Seed script connects to the database using the Better SQLite3 adapter and creates categories, then disconnects cleanly.
-- **Updated** The seed script now uses the same PrismaBetterSqlite3 adapter as the main application for consistency.
+- Seed script connects to the database using the PrismaPg adapter and creates categories, then disconnects cleanly.
+- **Updated** The seed script now uses the same PrismaPg adapter as the main application for consistency with PostgreSQL.
 
 **Section sources**
-- [seed.ts:1-32](file://prisma/seed.ts#L1-L32)
+- [seed.ts:1-34](file://prisma/seed.ts#L1-L34)
 
-### SQLite-Specific Configuration
-- Database file location: Relative path configured in DATABASE_URL (default: ./dev.db relative to prisma directory).
-- No separate server process required; SQLite operates as an embedded database.
-- File-based storage requires proper backup procedures for the .db file.
-- Concurrency limitations: SQLite handles concurrent reads well but may have write contention under heavy load.
-- **Updated** The Better SQLite3 adapter provides optimized performance for Node.js applications with connection pooling and better error handling.
+### PostgreSQL-Specific Configuration
+- Database connection: Configured via DATABASE_URL environment variable pointing to PostgreSQL server.
+- Connection pooling: Managed by PrismaPg adapter with configurable pool size and timeout settings.
+- Server requirements: PostgreSQL 16+ recommended for optimal performance and feature support.
+- Production deployment: Requires proper PostgreSQL server configuration, backup strategies, and monitoring.
+- **Updated** The PrismaPg adapter provides optimized performance for Node.js applications with connection pooling and better error handling compared to the previous SQLite implementation.
 
 **Section sources**
-- [env.example:1-3](file://env.example#L1-L3)
+- [env.example:1-5](file://env.example#L1-L5)
 - [schema.prisma:6-8](file://prisma/schema.prisma#L6-L8)
-- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
+- [lib/prisma.ts:1-30](file://lib/prisma.ts#L1-L30)
 
 ### CI/CD Integration
-- **Updated** The CI pipeline now uses SQLite for testing with a dedicated database file (ci.db).
-- Environment variables are set for DATABASE_URL pointing to the CI database file.
+- **Updated** The CI pipeline now uses PostgreSQL service container (postgres:16) for testing.
+- Environment variables are set for DATABASE_URL pointing to the PostgreSQL service.
 - Prisma migrations are applied during the CI pipeline before running tests.
-- The Better SQLite3 adapter is included in serverExternalPackages for Next.js compatibility.
+- PostgreSQL service is configured with health checks and proper port mapping.
 
 **Section sources**
-- [ci.yml:1-53](file://.github/workflows/ci.yml#L1-L53)
-- [package.json:47](file://package.json#L47)
+- [ci.yml:1-67](file://.github/workflows/ci.yml#L1-L67)
+- [package.json:26-36](file://package.json#L26-L36)
 
 ### Prisma Client Singleton Pattern
 - **Updated** The Prisma client implementation uses a singleton pattern to prevent connection pool exhaustion in development.
 - Query logging is restricted to non-production environments to avoid leaking sensitive payloads.
 - The globalForPrisma object ensures a single instance of the Prisma client across the application.
-- Better SQLite3 adapter is configured with proper URL handling and environment variable support.
+- PrismaPg adapter is configured with proper connection string handling and environment variable support.
+- Connection pooling is managed automatically by the PrismaPg adapter for optimal performance.
 
 **Section sources**
-- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
+- [lib/prisma.ts:1-30](file://lib/prisma.ts#L1-L30)

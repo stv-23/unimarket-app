@@ -1,1 +1,0 @@
-Flat leaf module exposing the shared Prisma singleton, public-safe domain DTOs, a push-notification barrel, and React hooks for debounced values and Web Push lifecycle management.

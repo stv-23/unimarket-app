@@ -1,1 +1,0 @@
-Plain Markdown; content references Next.js App Router (`app/api/**/route.ts`, `proxy.ts`), Prisma with SQLite, Nodemailer SMTP (with Resend fallback), Web Crypto API, bcryptjs, Cloudinary, Google Gemini (`gemini-2.5-flash`) via Vercel AI SDK, and Web Push/VAPID.

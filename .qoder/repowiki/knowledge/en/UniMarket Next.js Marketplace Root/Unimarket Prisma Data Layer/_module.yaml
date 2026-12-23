@@ -1,6 +1,6 @@
 schema_version: 1
 module_path: database
-title: Prisma Data Layer & SQLite Schema
+title: Unimarket Prisma Data Layer
 scope:
     - prisma/
 source_files: []

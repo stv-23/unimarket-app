@@ -1,6 +1,6 @@
 schema_version: 1
 module_path: lib
-title: UniMarket Shared Library (lib)
+title: Unimarket Shared Library (lib)
 scope:
     - lib/
 source_files: []

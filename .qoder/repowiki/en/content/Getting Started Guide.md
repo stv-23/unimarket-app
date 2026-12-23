@@ -26,10 +26,10 @@
 9. [Conclusion](#conclusion)
 
 ## Introduction
-This guide helps you set up the UniMarket development environment from scratch. You will clone the repository, install dependencies, configure environment variables, prepare the database with Prisma using SQLite, and run the app in development mode. You will also verify TypeScript compilation, linting, and production build quality. The instructions are beginner-friendly but include enough technical detail for experienced developers to understand configuration requirements and project structure.
+This guide helps you set up the UniMarket development environment from scratch. You will clone the repository, install dependencies, configure environment variables, prepare a PostgreSQL database with Prisma, and run the app in development mode. You will also verify TypeScript compilation, linting, and production build quality. The instructions are beginner-friendly but include enough technical detail for experienced developers to understand configuration requirements and project structure.
 
 ## Project Structure
-UniMarket is a Next.js 16 application using React 19, TypeScript, Tailwind CSS v4, and Prisma with SQLite. Key directories:
+UniMarket is a Next.js 16 application using React 19, TypeScript, Tailwind CSS v4, and Prisma with PostgreSQL. Key directories:
 - app/: App Router pages and thin HTTP route handlers
 - components/: Reusable UI components and providers
 - lib/: Business logic, services, validation, config, and utilities
@@ -51,9 +51,9 @@ I["Prisma Config<br/>prisma.config.ts"] --> G
 **Diagram sources**
 - [next.config.ts:1-64](file://next.config.ts#L1-L64)
 - [lib/config/env.ts:1-130](file://lib/config/env.ts#L1-L130)
-- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
+- [lib/prisma.ts:1-30](file://lib/prisma.ts#L1-L30)
 - [prisma/schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
-- [prisma/seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+- [prisma/seed.ts:1-34](file://prisma/seed.ts#L1-L34)
 - [prisma.config.ts:1-14](file://prisma.config.ts#L1-L14)
 
 **Section sources**
@@ -61,21 +61,21 @@ I["Prisma Config<br/>prisma.config.ts"] --> G
 
 ## Core Components
 - Environment configuration: Centralized access to required and optional environment variables with fail-closed behavior for secrets.
-- Database client: Singleton Prisma client with SQLite adapter and safe logging levels per environment.
+- Database client: Singleton Prisma client with PostgreSQL adapter and safe logging levels per environment.
 - Build and scripts: npm scripts for development, building, linting, and testing; TypeScript strict mode enabled with automatic Prisma generation via postinstall.
 
 Key responsibilities:
 - env.ts exposes typed getters for JWT, email, Cloudinary, VAPID, AI keys, rate limiting, and more.
-- prisma.ts creates a global singleton with SQLite adapter to avoid connection pool exhaustion during development.
+- prisma.ts creates a global singleton with PrismaPg adapter to avoid connection pool exhaustion during development.
 - package.json defines dev/build/start/lint/test scripts with automatic prisma generate on postinstall.
 
 **Section sources**
 - [lib/config/env.ts:1-130](file://lib/config/env.ts#L1-L130)
-- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
-- [package.json:1-62](file://package.json#L1-L62)
+- [lib/prisma.ts:1-30](file://lib/prisma.ts#L1-L30)
+- [package.json:1-64](file://package.json#L1-L64)
 
 ## Architecture Overview
-The setup flow connects your local machine to the app's runtime and SQLite database:
+The setup flow connects your local machine to the app's runtime and PostgreSQL database:
 
 ```mermaid
 sequenceDiagram
@@ -83,25 +83,25 @@ participant Dev as "Developer"
 participant NPM as "npm scripts"
 participant ENV as ".env / env.ts"
 participant PRISMA as "Prisma CLI + Client"
-participant SQLITE as "SQLite Database"
+participant PG as "PostgreSQL Server"
 participant NEXT as "Next.js Dev Server"
 Dev->>NPM : npm install (auto-generates Prisma)
 Dev->>ENV : Copy env.example to .env and fill values
 Dev->>PRISMA : npx prisma migrate deploy
-PRISMA->>SQLITE : Apply migrations to SQLite
-SQLITE-->>PRISMA : Schema ready
+PRISMA->>PG : Apply migrations to PostgreSQL
+PG-->>PRISMA : Schema ready
 Dev->>PRISMA : npx tsx prisma/seed.ts (optional)
-PRISMA->>SQLITE : Seed categories
+PRISMA->>PG : Seed categories
 Dev->>NEXT : npm run dev
 NEXT-->>Dev : App running at http : //localhost : 3000
 ```
 
 **Diagram sources**
 - [package.json:6-17](file://package.json#L6-L17)
-- [env.example:1-51](file://env.example#L1-L51)
+- [env.example:1-52](file://env.example#L1-L52)
 - [lib/config/env.ts:1-130](file://lib/config/env.ts#L1-L130)
-- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
-- [prisma/seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+- [lib/prisma.ts:1-30](file://lib/prisma.ts#L1-L30)
+- [prisma/seed.ts:1-34](file://prisma/seed.ts#L1-L34)
 
 ## Detailed Component Analysis
 
@@ -113,17 +113,17 @@ NEXT-->>Dev : App running at http : //localhost : 3000
 2. Install dependencies
    - Run: npm install
    - This installs all runtime and dev dependencies defined in package.json.
-   - **Updated**: The postinstall script automatically runs `prisma generate` after installation.
+   - The postinstall script automatically runs `prisma generate` after installation.
 
 3. Configure environment variables
    - Copy env.example to .env and fill in real values.
-   - Required fields include DATABASE_URL (pointing to SQLite) and JWT_SECRET. Optional fields include Cloudinary, SMTP, VAPID, AI keys, and Upstash Redis.
+   - Required fields include DATABASE_URL and DATABASE_URL_POOLED (PostgreSQL connection strings) and JWT_SECRET. Optional fields include Cloudinary, SMTP, VAPID, AI keys, and Upstash Redis.
    - The app validates required variables at runtime via lib/config/env.ts.
-   - **Updated**: DATABASE_URL now uses SQLite path `file:./prisma/dev.db` instead of PostgreSQL.
+   - DATABASE_URL is used by Prisma CLI and migrations; DATABASE_URL_POOLED is preferred by the application when available.
 
 4. Prepare the database
    - Generate Prisma client types: npx prisma generate (automatically run by postinstall)
-   - Apply migrations to your SQLite database: npx prisma migrate deploy
+   - Apply migrations to your PostgreSQL database: npx prisma migrate deploy
    - Optionally seed initial data: npx tsx prisma/seed.ts
 
 5. Start the development server
@@ -137,24 +137,23 @@ NEXT-->>Dev : App running at http : //localhost : 3000
 
 Notes:
 - The app uses Next.js App Router and reads environment variables through lib/config/env.ts.
-- The Prisma client is exported from lib/prisma.ts and configured to use SQLite adapter with safe logging levels.
-- **Updated**: SQLite database file is created at `prisma/dev.db` relative to the project root.
+- The Prisma client is exported from lib/prisma.ts and configured to use PrismaPg adapter with safe logging levels.
+- Ensure a PostgreSQL server is reachable with the provided connection string before running migrations.
 
 **Section sources**
 - [package.json:6-17](file://package.json#L6-L17)
-- [env.example:1-51](file://env.example#L1-L51)
+- [env.example:1-52](file://env.example#L1-L52)
 - [lib/config/env.ts:1-130](file://lib/config/env.ts#L1-L130)
-- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
-- [prisma/seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+- [lib/prisma.ts:1-30](file://lib/prisma.ts#L1-L30)
+- [prisma/seed.ts:1-34](file://prisma/seed.ts#L1-L34)
 - [README.md:63-96](file://README.md#L63-L96)
 
 ### Database Setup with Prisma
 
-- Schema definition: prisma/schema.prisma defines models such as User, Product, Category, Order, Message, PushSubscription, etc., and connects to SQLite via the better-sqlite3 adapter.
+- Schema definition: prisma/schema.prisma defines models such as User, Product, Category, Order, Message, PushSubscription, etc., and connects to PostgreSQL via the default provider.
 - Client generation: npx prisma generate produces TypeScript types for the schema (automatically run by postinstall).
-- Migration deployment: npx prisma migrate deploy applies pending migrations to your SQLite database.
-- Seed script: prisma/seed.ts inserts default categories using PrismaClient.
-- **Updated**: Database provider changed from PostgreSQL to SQLite with local file storage.
+- Migration deployment: npx prisma migrate deploy applies pending migrations to your PostgreSQL database.
+- Seed script: prisma/seed.ts inserts default categories using PrismaClient with PrismaPg adapter.
 
 ```mermaid
 flowchart TD
@@ -162,17 +161,17 @@ Start(["Start"]) --> Gen["npx prisma generate<br/>(auto via postinstall)"]
 Gen --> Migrate["npx prisma migrate deploy"]
 Migrate --> Seed{"Seed data?"}
 Seed --> |Yes| RunSeed["npx tsx prisma/seed.ts"]
-Seed --> |No| Ready["SQLite database ready"]
+Seed --> |No| Ready["PostgreSQL database ready"]
 RunSeed --> Ready
 ```
 
 **Diagram sources**
 - [prisma/schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
-- [prisma/seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+- [prisma/seed.ts:1-34](file://prisma/seed.ts#L1-L34)
 
 **Section sources**
 - [prisma/schema.prisma:1-108](file://prisma/schema.prisma#L1-L108)
-- [prisma/seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+- [prisma/seed.ts:1-34](file://prisma/seed.ts#L1-L34)
 
 ### Development Workflow and Verification
 
@@ -180,11 +179,9 @@ RunSeed --> Ready
 - TypeScript compilation: npx tsc --noEmit enforces strict type checking without emitting files.
 - Linting: npm run lint runs ESLint configured for Next.js.
 - Production build: npm run build compiles assets and generates optimized output.
-- **Updated**: Testing uses Vitest 5.1.2 instead of previous test runner.
 
 TypeScript configuration:
 - Strict mode enabled, ES2017 target, bundler module resolution, path aliases (@/*), and Next.js plugin included.
-- **Updated**: Node.js types updated to version 22.20.8.
 
 Security headers and image domains are configured in next.config.ts.
 
@@ -201,7 +198,7 @@ PKG["package.json"] --> DEPS["Dependencies"]
 DEPS --> NEXT["next ^16.0.7"]
 DEPS --> REACT["react/react-dom ^19.2.1"]
 DEPS --> TS["typescript ^5"]
-DEPS --> PRISMA["@prisma/client ^7.10.1", "@prisma/adapter-better-sqlite3 ^7.10.1"]
+DEPS --> PRISMA["@prisma/client ^7.10.1", "@prisma/adapter-pg ^7.10.1"]
 DEPS --> AUTH["jsonwebtoken ^9.0.2", "bcryptjs ^3.0.3"]
 DEPS --> STORAGE["cloudinary ^2.8.0"]
 DEPS --> EMAIL["resend ^6.4.2", "nodemailer ^10.6.10"]
@@ -211,32 +208,33 @@ DEPS --> VALID["zod ^4.1.12"]
 DEPS --> UTILS["dotenv ^17.2.3", "cookie ^1.0.2", "sonner ^2.0.7"]
 DEPS --> TEST["vitest ^5.1.2"]
 DEPS --> TYPES["@types/node ^22.20.8"]
+DEPS --> PG["pg ^8.23.1"]
 ```
 
 **Diagram sources**
-- [package.json:22-60](file://package.json#L22-L60)
+- [package.json:22-62](file://package.json#L22-L62)
 
 **Section sources**
-- [package.json:1-62](file://package.json#L1-L62)
+- [package.json:1-64](file://package.json#L1-L64)
 
 ## Performance Considerations
 - Use npx prisma generate once after schema changes to keep types in sync (automatically handled by postinstall).
 - Keep NODE_ENV correct so Prisma logs only errors in production.
 - Avoid unnecessary re-renders by leveraging Next.js caching and React best practices.
 - For high traffic, consider enabling distributed rate limiting via Upstash Redis when configured.
-- **Updated**: SQLite provides faster local development setup compared to external database connections.
+- Prefer DATABASE_URL_POOLED for application connections to reduce connection overhead compared to direct connections.
 
 ## Troubleshooting Guide
 
 Common issues and resolutions:
 - Missing required environment variables
   - Symptom: Runtime error indicating missing required environment variable.
-  - Resolution: Ensure .env contains DATABASE_URL (pointing to SQLite) and JWT_SECRET. Others like Cloudinary, SMTP, VAPID, and AI keys are optional but may be required for specific features.
+  - Resolution: Ensure .env contains DATABASE_URL, DATABASE_URL_POOLED, and JWT_SECRET. Others like Cloudinary, SMTP, VAPID, and AI keys are optional but may be required for specific features.
   - Reference: lib/config/env.ts validates required variables and throws on missing secrets.
 
 - Database connection failures
-  - Symptom: Prisma cannot connect to SQLite database.
-  - Resolution: Verify DATABASE_URL points to a reachable SQLite file path and that migrations have been applied with npx prisma migrate deploy. Check that the prisma directory exists and has write permissions.
+  - Symptom: Prisma cannot connect to PostgreSQL.
+  - Resolution: Verify DATABASE_URL and DATABASE_URL_POOLED point to a reachable PostgreSQL server and that migrations have been applied with npx prisma migrate deploy. Confirm pg driver is installed and credentials are correct.
 
 - Prisma client not generated
   - Symptom: TypeScript errors about missing Prisma types.
@@ -258,15 +256,11 @@ Common issues and resolutions:
   - Symptom: npm run build fails.
   - Resolution: Resolve TypeScript and linting errors first, then rebuild.
 
-- SQLite database file issues
-  - Symptom: Cannot create or access SQLite database file.
-  - Resolution: Ensure the prisma directory exists and has proper permissions. Check that DATABASE_URL is set to `file:./prisma/dev.db`.
-
 **Section sources**
 - [lib/config/env.ts:1-130](file://lib/config/env.ts#L1-L130)
-- [lib/prisma.ts:1-26](file://lib/prisma.ts#L1-L26)
-- [prisma/seed.ts:1-27](file://prisma/seed.ts#L1-L27)
+- [lib/prisma.ts:1-30](file://lib/prisma.ts#L1-L30)
+- [prisma/seed.ts:1-34](file://prisma/seed.ts#L1-L34)
 - [tsconfig.json:1-35](file://tsconfig.json#L1-L35)
 
 ## Conclusion
-You now have a complete setup workflow for UniMarket: clone, install, configure environment variables, generate and apply Prisma migrations with SQLite, optionally seed data, start the dev server, and verify code quality with TypeScript, linting, and production builds. With these steps, you can confidently develop new features across authentication, marketplace listings, messaging, and AI support. The simplified SQLite setup makes local development faster and more accessible while maintaining full functionality.
+You now have a complete setup workflow for UniMarket: clone, install, configure environment variables, generate and apply Prisma migrations against PostgreSQL, optionally seed data, start the dev server, and verify code quality with TypeScript, linting, and production builds. With these steps, you can confidently develop new features across authentication, marketplace listings, messaging, and AI support. Using PostgreSQL with PrismaPg provides a robust, scalable foundation for both local development and production deployments.

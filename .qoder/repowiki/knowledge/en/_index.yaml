@@ -3,7 +3,7 @@ schema_version: 1
 locale: en-US
 branch: main
 nodes_managed: true
-exported_at: "2026-12-22T17:33:29Z"
+exported_at: "2026-12-23T14:20:12Z"
 modules:
     "":
         dir_name: UniMarket Next.js Marketplace Root
@@ -58,8 +58,8 @@ modules:
         related_to:
             - path: lib/core
     database:
-        dir_name: Prisma Data Layer & SQLite Schema
-        title: Prisma Data Layer & SQLite Schema
+        dir_name: Unimarket Prisma Data Layer
+        title: Unimarket Prisma Data Layer
         scope:
             - prisma/
         source_files: []
@@ -68,8 +68,8 @@ modules:
         related_to:
             - path: lib
     docs:
-        dir_name: UniMarket API & Architecture Reference Documentation
-        title: UniMarket API & Architecture Reference Documentation
+        dir_name: Project Documentation (API, Architecture, Security)
+        title: Project Documentation (API, Architecture, Security)
         scope:
             - docs/
         source_files: []
@@ -77,8 +77,8 @@ modules:
         depends_on: []
         related_to: []
     lib:
-        dir_name: UniMarket Shared Library (lib)
-        title: UniMarket Shared Library (lib)
+        dir_name: Unimarket Shared Library (lib)
+        title: Unimarket Shared Library (lib)
         scope:
             - lib/
         source_files: []
@@ -90,8 +90,8 @@ modules:
             - path: database
             - path: tests
     lib/core:
-        dir_name: Shared Core Utilities (Prisma, Types, Push Notifications & Hooks)
-        title: Shared Core Utilities (Prisma, Types, Push Notifications & Hooks)
+        dir_name: Shared Core Utilities (Prisma, Types, Push Notifications & React Hooks)
+        title: Shared Core Utilities (Prisma, Types, Push Notifications & React Hooks)
         scope:
             - lib/prisma.ts
             - lib/pushNotifications.ts

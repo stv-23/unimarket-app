@@ -1,0 +1,1 @@
+Prisma ORM targeting PostgreSQL; seeding uses `@prisma/adapter-pg` (`PrismaPg`) instead of the previous Better-SQLite3 adapter.

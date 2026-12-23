@@ -1,1 +1,0 @@
-Human-readable Markdown reference documenting UniMarket's REST API surface, layered architecture principles, and implemented security controls for developers.
