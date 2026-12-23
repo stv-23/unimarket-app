@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { parseJsonBody } from "@/lib/http/request";
-import { enforceRateLimit } from "@/lib/http/rate-limit";
+import { enforceRateLimitAsync } from "@/lib/http/rate-limit";
 import { handleApiError, ok } from "@/lib/http/response";
 import { ValidationError } from "@/lib/http/errors";
 import { verifyCodeSchema } from "@/lib/validation/auth.schema";
@@ -13,13 +13,23 @@ import {
 
 export async function POST(req: Request) {
   try {
-    enforceRateLimit(req, {
-      namespace: "auth:verify-code",
+    await enforceRateLimitAsync(req, {
+      namespace: "auth:verify-code:ip",
       maxRequests: 10,
       windowMs: 15 * 60 * 1000,
     });
 
     const { email, code } = await parseJsonBody(req, verifyCodeSchema);
+
+    await enforceRateLimitAsync(
+      req,
+      {
+        namespace: "auth:verify-code:email",
+        maxRequests: 10,
+        windowMs: 15 * 60 * 1000,
+      },
+      email
+    );
     const cookieStore = await cookies();
     const challengeToken = cookieStore.get(EMAIL_CHALLENGE_COOKIE)?.value;
 

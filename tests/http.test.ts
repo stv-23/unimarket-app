@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePositiveIntId } from "@/lib/http/request";
-import { enforceRateLimit } from "@/lib/http/rate-limit";
+import { buildRateKey, enforceRateLimit, getClientIp } from "@/lib/http/rate-limit";
 import { RateLimitError, ValidationError } from "@/lib/http/errors";
 import { extractCloudinaryPublicId } from "@/lib/services/media.service";
 
@@ -26,6 +26,26 @@ describe("HTTP & Media helpers", () => {
     expect(() => enforceRateLimit(req, opts)).not.toThrow();
     expect(() => enforceRateLimit(req, opts)).not.toThrow();
     expect(() => enforceRateLimit(req, opts)).toThrow(RateLimitError);
+  });
+
+  it("hashes rate-limit keys and rejects delimiter/cache-key injection in IP headers", () => {
+    const spoofedReq = new Request("http://localhost/api/auth/login", {
+      headers: { "x-forwarded-for": "1.2.3.4:admin@uni.edu*" },
+    });
+    expect(getClientIp(spoofedReq)).toBe("unknown");
+
+    const keyA = buildRateKey(
+      new Request("http://localhost/api/auth/login", { headers: { "x-real-ip": "10.0.0.1" } }),
+      { namespace: "auth:login", maxRequests: 5, windowMs: 60_000 },
+      "user@uni.edu"
+    );
+    const keyB = buildRateKey(
+      new Request("http://localhost/api/auth/login", { headers: { "x-real-ip": "10.0.0.1" } }),
+      { namespace: "auth", maxRequests: 5, windowMs: 60_000 },
+      "login:10.0.0.1:user@uni.edu"
+    );
+    expect(keyA).not.toBe(keyB);
+    expect(keyA).not.toContain("user@uni.edu");
   });
 
   it("extracts Cloudinary public IDs safely", () => {

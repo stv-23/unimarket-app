@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { env } from "@/lib/config/env";
 import { RateLimitError } from "./errors";
 
@@ -23,22 +24,39 @@ export interface RateLimitOptions {
   windowMs: number;
 }
 
+const SAFE_IP_CHARS_REGEX = /^[0-9a-fA-F.:]+$/;
+
 /**
- * Extracts a best-effort client identifier from standard proxy headers.
+ * Extracts and sanitizes a best-effort client IP from standard proxy headers.
+ * Rejects malformed values containing delimiters (`*`, spaces, CRLF) to prevent key injection.
  */
 export function getClientIp(req: Request): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+  const candidates = [
+    req.headers.get("x-real-ip")?.trim(),
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+  ];
+
+  for (const candidate of candidates) {
+    if (candidate && candidate.length <= 45 && SAFE_IP_CHARS_REGEX.test(candidate)) {
+      return candidate;
+    }
   }
-  const realIp = req.headers.get("x-real-ip")?.trim();
-  return realIp || "unknown";
+  return "unknown";
 }
 
-function buildRateKey(req: Request, options: RateLimitOptions, subject?: string): string {
+/**
+ * Produces a collision-resistant SHA-256 key so untrusted IP or subject inputs
+ * can never inject Redis/cache delimiters (`:`, `*`, newlines).
+ */
+export function buildRateKey(req: Request, options: RateLimitOptions, subject?: string): string {
   const ip = getClientIp(req);
-  return subject ? `${options.namespace}:${ip}:${subject}` : `${options.namespace}:${ip}`;
+  const digest = crypto
+    .createHash("sha256")
+    .update(JSON.stringify([options.namespace, ip, subject ?? ""]))
+    .digest("hex");
+
+  const safeNamespace = options.namespace.replace(/[^a-zA-Z0-9_-]/g, "_");
+  return `${safeNamespace}:${digest}`;
 }
 
 /**

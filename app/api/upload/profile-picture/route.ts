@@ -1,17 +1,21 @@
 import { requireAuth } from "@/lib/auth/session";
-import { enforceRateLimit } from "@/lib/http/rate-limit";
+import { enforceRateLimitAsync } from "@/lib/http/rate-limit";
 import { handleApiError, ok } from "@/lib/http/response";
 import { uploadProfilePicture } from "@/lib/services/media.service";
 
 export async function POST(req: Request) {
   try {
-    enforceRateLimit(req, {
-      namespace: "upload:profile-picture",
-      maxRequests: 10,
-      windowMs: 15 * 60 * 1000,
-    });
+    const session = await requireAuth();
 
-    await requireAuth();
+    await enforceRateLimitAsync(
+      req,
+      {
+        namespace: "upload:profile-picture",
+        maxRequests: 10,
+        windowMs: 15 * 60 * 1000,
+      },
+      String(session.userId)
+    );
     const formData = await req.formData();
     const imageEntry = formData.get("image");
     const imageFile = imageEntry instanceof File ? imageEntry : null;

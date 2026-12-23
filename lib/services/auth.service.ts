@@ -4,6 +4,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { signSessionToken } from "@/lib/auth/jwt";
 import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "@/lib/http/errors";
 import { env } from "@/lib/config/env";
+import { isValidHostHeader } from "@/lib/http/cache-guard";
 import { isEmailDeliveryConfigured, sendPasswordResetEmail } from "./email.service";
 import { deleteCloudinaryImageByUrl } from "./media.service";
 import { PUBLIC_USER_SELECT } from "./user.service";
@@ -51,9 +52,10 @@ function parseHttpOrigin(value: string | undefined): string | null {
 function resolveAppBaseUrl(hints: PasswordResetRequestHints = {}): string {
   const configured = env.appUrl.replace(/\/$/, "");
   const origin = parseHttpOrigin(hints.origin);
-  const host = hints.host?.split(",")[0]?.trim();
+  const rawHost = hints.host?.split(",")[0]?.trim();
+  const safeHost = rawHost && isValidHostHeader(rawHost) ? rawHost : undefined;
   const protocol = hints.protocol?.split(",")[0]?.trim() || (env.isProduction ? "https" : "http");
-  const hostBase = host ? parseHttpOrigin(`${protocol}://${host}`) : null;
+  const hostBase = safeHost ? parseHttpOrigin(`${protocol}://${safeHost}`) : null;
 
   if (env.isProduction) {
     const configuredOrigin = parseHttpOrigin(configured);
@@ -169,11 +171,9 @@ export async function requestPasswordReset(
     console.error("Password reset email could not be sent: no email provider is configured");
   }
 
-  if (!delivered) {
-    console.info("[Auth] Password reset link for", email, "->", resetUrl);
-    if (!env.isProduction) {
-      return { devResetUrl: resetUrl };
-    }
+  if (!delivered && !env.isProduction) {
+    console.info("[Auth dev fallback] Password reset link generated for", email, "->", resetUrl);
+    return { devResetUrl: resetUrl };
   }
 
   return {};

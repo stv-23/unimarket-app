@@ -1,5 +1,5 @@
 import { requireAuth } from "@/lib/auth/session";
-import { enforceRateLimit } from "@/lib/http/rate-limit";
+import { enforceRateLimitAsync } from "@/lib/http/rate-limit";
 import { created, handleApiError, ok } from "@/lib/http/response";
 import { ValidationError } from "@/lib/http/errors";
 import { createProductSchema, productQuerySchema } from "@/lib/validation/product.schema";
@@ -33,13 +33,17 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    enforceRateLimit(req, {
-      namespace: "products:create",
-      maxRequests: 15,
-      windowMs: 15 * 60 * 1000,
-    });
-
     const session = await requireAuth();
+
+    await enforceRateLimitAsync(
+      req,
+      {
+        namespace: "products:create",
+        maxRequests: 15,
+        windowMs: 15 * 60 * 1000,
+      },
+      String(session.userId)
+    );
     const formData = await req.formData();
 
     const parsed = createProductSchema.safeParse({

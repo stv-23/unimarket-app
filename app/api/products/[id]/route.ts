@@ -1,5 +1,6 @@
 import { requireAuth } from "@/lib/auth/session";
 import { parseJsonBody, parsePositiveIntId } from "@/lib/http/request";
+import { enforceRateLimitAsync } from "@/lib/http/rate-limit";
 import { handleApiError, ok } from "@/lib/http/response";
 import { updateProductSchema } from "@/lib/validation/product.schema";
 import { deleteProduct, getProductById, updateProduct } from "@/lib/services/product.service";
@@ -24,6 +25,17 @@ export async function PATCH(
 ) {
   try {
     const session = await requireAuth();
+
+    await enforceRateLimitAsync(
+      req,
+      {
+        namespace: "products:update",
+        maxRequests: 30,
+        windowMs: 15 * 60 * 1000,
+      },
+      String(session.userId)
+    );
+
     const { id } = await params;
     const productId = parsePositiveIntId(id, "ID de producto");
     const body = await parseJsonBody(req, updateProductSchema);
@@ -36,11 +48,22 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await requireAuth();
+
+    await enforceRateLimitAsync(
+      req,
+      {
+        namespace: "products:delete",
+        maxRequests: 20,
+        windowMs: 15 * 60 * 1000,
+      },
+      String(session.userId)
+    );
+
     const { id } = await params;
     const productId = parsePositiveIntId(id, "ID de producto");
 

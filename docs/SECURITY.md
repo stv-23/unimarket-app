@@ -50,13 +50,18 @@ Este documento detalla las medidas de seguridad implementadas en **UniMarket** p
 
 ---
 
-## 6. Rate Limiting y Cabeceras HTTP
+## 6. Rate Limiting, Cache Key Injection y Cabeceras HTTP
 
-- **Rate limiting por ventana deslizante (`lib/http/rate-limit.ts`)**: Aplicado a login, registro, recuperación/cambio de contraseña, envío de OTP, subida de imágenes, creación de productos, envío de mensajes y soporte IA.
+- **Protección contra Cache Key Injection y Web Cache Poisoning (`lib/http/cache-guard.ts`, `proxy.ts`)**:
+  - Se rechazan (`400`) cabeceras de sobrescritura no claveadas (`X-Original-URL`, `X-Rewrite-URL`, `X-HTTP-Method-Override`, `X-Method-Override`, `X-HTTP-Method`).
+  - Se valida sintaxis y coherencia estricta entre `Host` y `X-Forwarded-Host`, además de bloquear secuencias CRLF (`%0d`/`%0a`), bytes nulos (`%00`) y barras invertidas en rutas.
+  - Se fuerzan cabeceras `Cache-Control: private, no-store, no-cache`, `CDN-Cache-Control: no-store` y `Vercel-CDN-Cache-Control: no-store` en `/api/*`, páginas autenticadas y flujos de autenticación.
+- **Rate limiting por ventana deslizante (`lib/http/rate-limit.ts`)**: Claves generadas mediante hash `SHA-256` (inmunes a inyección de delimitadores) con soporte distribuido en Upstash Redis REST, aplicado a login (por IP y por cuenta), registro, recuperación/cambio de contraseña, envío/validación de OTP, subida de imágenes, productos, perfil, notificaciones, mensajes y soporte IA.
 - **Cabeceras de seguridad en `next.config.ts`**:
   - `Strict-Transport-Security` (HSTS)
   - `X-Frame-Options: DENY` (Anti-Clickjacking)
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: strict-origin-when-cross-origin`
+  - `Cross-Origin-Opener-Policy: same-origin`
   - `Permissions-Policy`
-  - `Content-Security-Policy` restringida a `'self'` y `https://res.cloudinary.com`.
+  - `Content-Security-Policy` restringida a `'self'` y `https://res.cloudinary.com` (sin `'unsafe-eval'` en producción).
