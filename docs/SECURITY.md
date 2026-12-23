@@ -55,7 +55,7 @@ Este documento detalla las medidas de seguridad implementadas en **UniMarket** p
 - **Protección contra Cache Key Injection y Web Cache Poisoning (`lib/http/cache-guard.ts`, `proxy.ts`)**:
   - Se rechazan (`400`) cabeceras de sobrescritura no claveadas (`X-Original-URL`, `X-Rewrite-URL`, `X-HTTP-Method-Override`, `X-Method-Override`, `X-HTTP-Method`).
   - Se valida sintaxis y coherencia estricta entre `Host` y `X-Forwarded-Host`, además de bloquear secuencias CRLF (`%0d`/`%0a`), bytes nulos (`%00`) y barras invertidas en rutas.
-  - Se fuerzan cabeceras `Cache-Control: private, no-store, no-cache`, `CDN-Cache-Control: no-store` y `Vercel-CDN-Cache-Control: no-store` en `/api/*`, páginas autenticadas y flujos de autenticación.
+  - Se fuerzan cabeceras `Cache-Control: private, no-store, no-cache`, `CDN-Cache-Control: no-store`, `Netlify-CDN-Cache-Control: no-store` y `Vercel-CDN-Cache-Control: no-store` en `/api/*`, páginas autenticadas y flujos de autenticación.
 - **Rate limiting por ventana deslizante (`lib/http/rate-limit.ts`)**: Claves generadas mediante hash `SHA-256` (inmunes a inyección de delimitadores) con soporte distribuido en Upstash Redis REST, aplicado a login (por IP y por cuenta), registro, recuperación/cambio de contraseña, envío/validación de OTP, subida de imágenes, productos, perfil, notificaciones, mensajes y soporte IA.
 - **Cabeceras de seguridad en `next.config.ts`**:
   - `Strict-Transport-Security` (HSTS)

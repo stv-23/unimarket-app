@@ -97,6 +97,16 @@ unimarket/
 
 ---
 
+## Despliegue
+
+El proyecto se despliega en **Netlify** con integración continua desde la rama `main` del repositorio de GitHub (adaptador oficial de Next.js `@netlify/plugin-nextjs`).
+
+- **URL de producción**: https://unimarket-app-281.netlify.app
+- **Configuración**: `netlify.toml` (el build ejecuta `npx prisma migrate deploy && npx prisma db seed && npm run build`)
+- **Variables de entorno**: configurar en Netlify las variables de `env.example`, usando la URL pública del sitio en `NEXT_PUBLIC_APP_URL`.
+
+---
+
 ## Documentación adicional
 
 - [Arquitectura del sistema](docs/ARCHITECTURE.md)
