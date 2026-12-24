@@ -43,7 +43,7 @@ Este documento describe los principios de diseño aplicados en **UniMarket** par
                     ├── chat.service.ts
                     ├── user.service.ts
                     ├── media.service.ts  ──► Cloudinary
-                    ├── email.service.ts  ──► Resend / SMTP (Nodemailer)
+                    ├── email.service.ts  ──► SMTP (Nodemailer) / Resend
                     └── push.service.ts   ──► Web Push
                     │
                     ▼

@@ -22,7 +22,7 @@ Todos los endpoints devuelven JSON. En caso de error, el formato estándar es:
 | `GET` | `/api/auth/google/callback` | Pública | Recibe el código de Google, valida `state`, canjea el código en servidor, exige `email_verified`, vincula por correo o crea cuenta sin contraseña y establece la cookie de sesión. |
 | `POST` | `/api/auth/logout` | Pública | Expira la cookie de sesión inmediatamente. |
 | `GET` | `/api/auth/me` | Requerida | Devuelve el perfil del usuario autenticado (sin `password`/`googleId`) e incluye `hasPassword` para saber si la cuenta es solo-Google. |
-| `POST` | `/api/auth/forgot-password` | Pública | Genera token seguro de 1 hora y envía enlace de recuperación por correo (Resend; SMTP con Nodemailer como respaldo). |
+| `POST` | `/api/auth/forgot-password` | Pública | Genera token seguro de 1 hora y envía enlace de recuperación por correo (SMTP con Nodemailer: Brevo/Gmail como principal; Resend como respaldo). |
 | `POST` | `/api/auth/reset-password` | Pública | Valida el token y actualiza la contraseña. |
 | `POST` | `/api/auth/send-code` | Pública | Genera código OTP de 6 dígitos en servidor y lo envía por correo con cookie HMAC. |
 | `POST` | `/api/auth/verify-code` | Pública | Verifica el código OTP contra la cookie HMAC en tiempo constante. |

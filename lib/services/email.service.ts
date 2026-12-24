@@ -91,23 +91,13 @@ async function sendViaSmtp(transporter: Transporter, message: EmailMessage): Pro
 }
 
 /**
- * Provider resolution chain: Resend (primary) -> SMTP (fallback) -> dev console logging.
- * Any delivery failure is logged; outside production the caller gets a thrown error so
- * password recovery can hand back a usable dev link instead of a silently lost email.
+ * Provider resolution chain: SMTP (primary when configured, e.g. Brevo/Gmail) ->
+ * Resend (fallback) -> dev console logging. Any delivery failure is logged;
+ * outside production the caller gets a thrown error so password recovery can
+ * hand back a usable dev link instead of a silently lost email.
  */
 async function sendEmail(message: EmailMessage): Promise<void> {
   const failures: string[] = [];
-
-  const resend = getResendClient();
-  if (resend) {
-    try {
-      await sendViaResend(resend, message);
-      return;
-    } catch (error) {
-      failures.push(error instanceof Error ? error.message : String(error));
-      console.error("Resend email delivery error:", error);
-    }
-  }
 
   const transporter = getSmtpTransporter();
   if (transporter) {
@@ -117,6 +107,17 @@ async function sendEmail(message: EmailMessage): Promise<void> {
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));
       console.error("SMTP email delivery error:", error);
+    }
+  }
+
+  const resend = getResendClient();
+  if (resend) {
+    try {
+      await sendViaResend(resend, message);
+      return;
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
+      console.error("Resend email delivery error:", error);
     }
   }
 
