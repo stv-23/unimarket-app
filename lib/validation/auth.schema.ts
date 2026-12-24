@@ -51,7 +51,8 @@ export const resetPasswordSchema = z.object({
 });
 
 export const deleteAccountSchema = z.object({
-  password: z.string().min(1, "Se requiere la contraseña para eliminar la cuenta"),
+  // Passwordless accounts (Google sign-in) do not send a password.
+  password: z.string().max(128).optional().default(""),
 });
 
 export const sendVerificationCodeSchema = z.object({

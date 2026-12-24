@@ -7,6 +7,7 @@
 ## Características principales
 
 - **Mercado Universitario (`/market`)**: Catálogo con búsqueda en tiempo real, filtros por categoría, disponibilidad y **favoritos guardados**, ordenamiento, edición de publicaciones, reservas/pedidos, vista de detalle con metadatos Open Graph y reporte de anuncios.
+- **Acceso con correo o Google**: Inicio de sesión y registro con contraseña o mediante **Google OAuth 2.0** (`/api/auth/google`), vinculando cuentas existentes por correo verificado y creando cuentas sin contraseña cuando corresponde.
 - **Perfiles de Vendedor (`/users/[id]`, `/profile`)**: Vista pública de vendedores, historial de compras/ventas, publicaciones activas y limpieza automática de imágenes huérfanas en Cloudinary.
 - **Mensajería en Tiempo Real (`/chat`)**: Conversaciones 1 a 1 con streaming **Server-Sent Events (SSE)**, contexto automático del producto consultado, conteo de no leídos y alertas Web Push.
 - **Asistente de Soporte IA (`/ai-support`)**: Chat en streaming impulsado por `@ai-sdk/react` y Google Gemini (`gemini-2.5-flash`) con respaldo local automático, protegido por autenticación y límite de peticiones.
@@ -56,7 +57,7 @@ unimarket/
 - **Base de datos**: PostgreSQL + Prisma ORM 7 (`@prisma/adapter-pg`, conexión vía `DATABASE_URL` / `DATABASE_URL_POOLED`)
 - **Validación**: Zod v4
 - **Seguridad**: `bcryptjs` (12 rondas), `jsonwebtoken` + Web Crypto HS256, cabeceras CSP/HSTS
-- **Integraciones**: Cloudinary (imágenes), Resend (correos, con SMTP/Nodemailer como respaldo), Web Push (`web-push`), Vercel AI SDK + OpenAI
+- **Integraciones**: Cloudinary (imágenes), Resend (correos, con SMTP/Nodemailer como respaldo), Google OAuth (inicio de sesión), Web Push (`web-push`), Vercel AI SDK + OpenAI
 
 ---
 

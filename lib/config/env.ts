@@ -56,6 +56,20 @@ export const env = {
     const from = optionalEnv("RESEND_FROM_EMAIL");
     return from && !looksLikePlaceholder(from) ? from : "UniMarket <onboarding@resend.dev>";
   },
+  get googleAuth(): {
+    clientId: string;
+    clientSecret: string;
+    isConfigured: boolean;
+  } {
+    const clientId = optionalEnv("GOOGLE_CLIENT_ID");
+    const clientSecret = optionalEnv("GOOGLE_CLIENT_SECRET");
+    const hasPlaceholder = [clientId, clientSecret].some(looksLikePlaceholder);
+    return {
+      clientId,
+      clientSecret,
+      isConfigured: Boolean(clientId && clientSecret) && !hasPlaceholder,
+    };
+  },
   get smtp(): {
     host: string;
     port: number;

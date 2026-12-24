@@ -8,6 +8,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import TermsAndConditions from "@/components/TermsAndConditions";
 import CookiePolicy from "@/components/CookiePolicy";
 import FieldError from "@/components/ui/FieldError";
+import GoogleAuthButton from "@/components/ui/GoogleAuthButton";
 import MissingRequirements from "@/components/ui/MissingRequirements";
 import PasswordField from "@/components/ui/PasswordField";
 import { IconShoppingBag } from "@/components/ui/Icons";
@@ -203,6 +204,22 @@ export default function RegisterPage() {
             Únete al marketplace de tu comunidad universitaria
           </p>
         </div>
+
+        {step === "form" && (
+          <>
+            <div className="mb-4">
+              <GoogleAuthButton disabled={loading} />
+            </div>
+            <p className="mb-4 text-center text-[11px] leading-relaxed text-muted-foreground">
+              Al continuar con Google aceptas los <TermsAndConditions /> y la <CookiePolicy />.
+            </p>
+            <div className="mb-5 flex items-center gap-3" aria-hidden="true">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-xs text-muted-foreground">o regístrate con tu correo</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+          </>
+        )}
 
         <form className="space-y-4" onSubmit={handleRegister} noValidate>
           {step === "otp" ? (

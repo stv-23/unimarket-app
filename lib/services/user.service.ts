@@ -18,14 +18,16 @@ export const PUBLIC_USER_SELECT = {
 export async function getUserById(userId: number): Promise<User> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: PUBLIC_USER_SELECT,
+    select: { ...PUBLIC_USER_SELECT, password: true },
   });
 
   if (!user) {
     throw new NotFoundError("Usuario no encontrado");
   }
 
-  return user;
+  // Never expose the password hash; only whether the account has a local password.
+  const { password, ...publicUser } = user;
+  return { ...publicUser, hasPassword: Boolean(password) };
 }
 
 function calculateAge(birthDate: Date): number {

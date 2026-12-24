@@ -22,6 +22,8 @@ export interface User {
   profilePicture?: string | null;
   termsAcceptedAt?: string | Date | null;
   cookiePolicyAcceptedAt?: string | Date | null;
+  /** False for passwordless accounts (Google sign-in); omitted when unknown. */
+  hasPassword?: boolean;
 }
 
 /**

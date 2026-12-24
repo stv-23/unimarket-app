@@ -62,6 +62,7 @@ Este documento describe los principios de diseño aplicados en **UniMarket** par
 | `lib/auth/edge-jwt.ts` | Verificación HS256 mediante Web Crypto API compatible con `proxy.ts`. |
 | `lib/auth/session.ts` | Lectura de cookie `unimarket_token`, `requireAuth()` y constructores de `Set-Cookie`. |
 | `lib/auth/verification.ts` | Generación criptográfica de códigos OTP y validación mediante cookies firmadas HMAC. |
+| `lib/auth/google.ts` | Flujo OAuth 2.0 con Google: URL de consentimiento, canje de código, perfil OIDC y sanitización de redirecciones. |
 | `lib/http/errors.ts` | Jerarquía de errores (`ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `RateLimitError`). |
 | `lib/http/response.ts` | Serialización uniforme (`ok`, `created`, `handleApiError`) sin filtrar detalles internos. |
 | `lib/http/rate-limit.ts` | Limitador de ventana deslizante en memoria con cabecera `Retry-After`. |
@@ -72,7 +73,8 @@ Este documento describe los principios de diseño aplicados en **UniMarket** par
 ## 4. Flujos Críticos
 
 ### 4.1 Autenticación y Sesión
-1. En registro (`/api/auth/save-user`) o login (`/api/auth/login`), el servicio valida credenciales y emite un JWT firmado con `HS256` almacenado en una cookie `HttpOnly`, `SameSite=Lax` (`Secure` en producción).
+1. En registro (`/api/auth/save-user`), login (`/api/auth/login`) o login con Google (`/api/auth/google` → `/api/auth/google/callback`), el servicio valida credenciales y emite un JWT firmado con `HS256` almacenado en una cookie `HttpOnly`, `SameSite=Lax` (`Secure` en producción).
+   - **Google OAuth**: el callback valida el parámetro `state` contra una cookie `HttpOnly` de corta duración, canjea el código en servidor, exige `email_verified`, vincula la cuenta existente por correo o crea una cuenta sin contraseña (`password` nullable, `googleId` único). Las cuentas solo-Google no pueden iniciar sesión con contraseña ni eliminar la cuenta confirmando contraseña.
 2. `proxy.ts` intercepta rutas privadas (`/home`, `/market/create`, `/profile`, `/chat`, `/ai-support`) antes de renderizarlas y valida la firma y expiración del JWT.
 3. Cada endpoint privado vuelve a validar la sesión en servidor mediante `requireAuth()` (defensa en profundidad).
 

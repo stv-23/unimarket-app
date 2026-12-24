@@ -17,14 +17,16 @@ Todos los endpoints devuelven JSON. En caso de error, el formato estándar es:
 | Método | Ruta | Auth | Descripción |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/save-user` | Pública | Registra un usuario nuevo, valida Términos/Cookies, inicia sesión con cookie `HttpOnly` y devuelve `{ success, user }`. |
-| `POST` | `/api/auth/login` | Pública | Autentica credenciales y establece cookie `unimarket_token`. |
+| `POST` | `/api/auth/login` | Pública | Autentica credenciales y establece cookie `unimarket_token`. Rechaza cuentas solo-Google indicando que use Google. |
+| `GET` | `/api/auth/google` | Pública | Inicia el flujo OAuth 2.0 con Google (`state` en cookie `HttpOnly` + `redirect` interno sanitizado). Redirige a la pantalla de consentimiento. |
+| `GET` | `/api/auth/google/callback` | Pública | Recibe el código de Google, valida `state`, canjea el código en servidor, exige `email_verified`, vincula por correo o crea cuenta sin contraseña y establece la cookie de sesión. |
 | `POST` | `/api/auth/logout` | Pública | Expira la cookie de sesión inmediatamente. |
-| `GET` | `/api/auth/me` | Requerida | Devuelve el perfil del usuario autenticado (sin `password`). |
+| `GET` | `/api/auth/me` | Requerida | Devuelve el perfil del usuario autenticado (sin `password`/`googleId`) e incluye `hasPassword` para saber si la cuenta es solo-Google. |
 | `POST` | `/api/auth/forgot-password` | Pública | Genera token seguro de 1 hora y envía enlace de recuperación por correo (Resend; SMTP con Nodemailer como respaldo). |
 | `POST` | `/api/auth/reset-password` | Pública | Valida el token y actualiza la contraseña. |
 | `POST` | `/api/auth/send-code` | Pública | Genera código OTP de 6 dígitos en servidor y lo envía por correo con cookie HMAC. |
 | `POST` | `/api/auth/verify-code` | Pública | Verifica el código OTP contra la cookie HMAC en tiempo constante. |
-| `POST` | `/api/auth/delete-account` | Requerida | Confirma contraseña y elimina cuenta + datos asociados en transacción atómica. |
+| `POST` | `/api/auth/delete-account` | Requerida | Confirma contraseña (omitida en cuentas solo-Google) y elimina cuenta + datos asociados en transacción atómica. |
 
 ---
 

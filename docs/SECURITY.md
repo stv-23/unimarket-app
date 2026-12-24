@@ -11,7 +11,8 @@ Este documento detalla las medidas de seguridad implementadas en **UniMarket** p
 - **Algoritmo explícito (`HS256`)**: Tanto la firma como la verificación restringen explícitamente el algoritmo a `HS256`, previniendo ataques de confusión de algoritmo (`alg: none`).
 - **Hashing robusto**: Las contraseñas se almacenan con `bcryptjs` usando 12 rondas de sal.
 - **Política mínima de contraseñas**: Se exige un mínimo de 8 caracteres combinando letras y números en registro y restablecimiento.
-- **Protección contra Open Redirect**: El parámetro `?redirect=` en `/auth/login` solo permite rutas relativas internas que inicien con `/` y no con `//`.
+- **Protección contra Open Redirect**: El parámetro `?redirect=` en `/auth/login` y en el flujo OAuth solo permite rutas relativas internas que inicien con `/` y no con `//`, `\` ni `/api/`.
+- **Google OAuth 2.0 seguro**: El flujo usa `state` aleatorio de 24 bytes comparado contra una cookie `HttpOnly` de 10 minutos con `path=/api/auth/google`; el canje del código se hace solo en servidor con `GOOGLE_CLIENT_SECRET`; se exige `email_verified` del perfil OIDC antes de vincular una cuenta existente o crear una cuenta sin contraseña (`password` nullable). Las cuentas solo-Google no pueden autenticarse con contraseña local.
 
 ---
 

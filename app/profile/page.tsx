@@ -92,8 +92,10 @@ export default function ProfilePage() {
     }
   };
 
+  const isPasswordless = user?.hasPassword === false;
+
   const handleDeleteAccount = async () => {
-    if (!deletePassword) {
+    if (!isPasswordless && !deletePassword) {
       setDeleteError("Por favor ingresa tu contraseña");
       return;
     }
@@ -105,7 +107,7 @@ export default function ProfilePage() {
       const res = await fetch("/api/auth/delete-account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: deletePassword }),
+        body: JSON.stringify(isPasswordless ? {} : { password: deletePassword }),
       });
 
       const data = await res.json();
@@ -411,25 +413,31 @@ export default function ProfilePage() {
               Esta acción es <strong>permanente</strong>. Todos tus datos, publicaciones y mensajes serán eliminados.
             </p>
 
-            <div className="mb-5">
-              <label
-                htmlFor="delete-password"
-                className="block text-sm font-medium text-foreground mb-1.5"
-              >
-                Confirma tu contraseña
-              </label>
-              <input
-                id="delete-password"
-                type="password"
-                autoComplete="current-password"
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-input border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-destructive text-foreground text-sm"
-                placeholder="Ingresa tu contraseña"
-                disabled={isDeleting}
-              />
-              {deleteError && <p className="mt-2 text-xs text-destructive">{deleteError}</p>}
-            </div>
+            {isPasswordless ? (
+              <p className="mb-5 rounded-xl border border-border bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
+                Tu cuenta inicia sesión con Google y no tiene contraseña local. Al confirmar se eliminará permanentemente.
+              </p>
+            ) : (
+              <div className="mb-5">
+                <label
+                  htmlFor="delete-password"
+                  className="block text-sm font-medium text-foreground mb-1.5"
+                >
+                  Confirma tu contraseña
+                </label>
+                <input
+                  id="delete-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-input border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-destructive text-foreground text-sm"
+                  placeholder="Ingresa tu contraseña"
+                  disabled={isDeleting}
+                />
+              </div>
+            )}
+            {deleteError && <p className="-mt-3 mb-4 text-xs text-destructive">{deleteError}</p>}
 
             <div className="flex gap-3 justify-end">
               <button

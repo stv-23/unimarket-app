@@ -6,6 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { useAuth } from "@/components/providers/AuthProvider";
 import FieldError from "@/components/ui/FieldError";
+import GoogleAuthButton from "@/components/ui/GoogleAuthButton";
 import MissingRequirements from "@/components/ui/MissingRequirements";
 import PasswordField from "@/components/ui/PasswordField";
 import { IconShoppingBag } from "@/components/ui/Icons";
@@ -18,6 +19,20 @@ function getSafeRedirect(target: string | null): string {
   return target;
 }
 
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  google_unavailable: "El inicio de sesión con Google no está disponible en este momento.",
+  google_cancelled: "Cancelaste el inicio de sesión con Google.",
+  google_state: "Tu sesión de Google expiró. Inténtalo de nuevo.",
+  google_failed: "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",
+  google_unverified_email: "Tu correo de Google no está verificado.",
+  google_rate_limited: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+};
+
+function getOAuthErrorMessage(code: string | null): string {
+  if (!code) return "";
+  return OAUTH_ERROR_MESSAGES[code] ?? "No se pudo iniciar sesión con Google. Inténtalo de nuevo.";
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -26,8 +41,11 @@ function LoginForm() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [touched, setTouched] = useState({ email: false, password: false });
   const [submitted, setSubmitted] = useState(false);
-  const [serverError, setServerError] = useState("");
+  const [serverError, setServerError] = useState(() =>
+    getOAuthErrorMessage(searchParams.get("error"))
+  );
   const [loading, setLoading] = useState(false);
+  const redirectTo = getSafeRedirect(searchParams.get("redirect"));
 
   const emailError = validateEmailField(form.email);
   const passwordError = form.password.length === 0 ? "La contraseña es obligatoria" : null;
@@ -78,7 +96,6 @@ function LoginForm() {
 
       await refreshUser();
       toast.success("¡Bienvenido de nuevo!");
-      const redirectTo = getSafeRedirect(searchParams.get("redirect"));
       router.push(redirectTo);
       router.refresh();
     } catch {
@@ -99,6 +116,16 @@ function LoginForm() {
           <p className="mt-1 text-sm text-muted-foreground">
             Accede a tu cuenta universitaria de UniMarket
           </p>
+        </div>
+
+        <div className="mb-5">
+          <GoogleAuthButton redirectTo={redirectTo} disabled={loading} />
+        </div>
+
+        <div className="mb-5 flex items-center gap-3" aria-hidden="true">
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-xs text-muted-foreground">o con tu correo</span>
+          <span className="h-px flex-1 bg-border" />
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit} noValidate>

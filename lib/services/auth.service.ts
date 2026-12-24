@@ -113,6 +113,12 @@ export async function authenticateUser(
     throw new UnauthorizedError("Credenciales incorrectas");
   }
 
+  if (!userRecord.password) {
+    throw new UnauthorizedError(
+      "Esta cuenta usa inicio de sesión con Google. Continúa con Google para acceder."
+    );
+  }
+
   const isValid = await verifyPassword(password, userRecord.password);
   if (!isValid) {
     throw new UnauthorizedError("Credenciales incorrectas");
@@ -120,8 +126,70 @@ export async function authenticateUser(
 
   const token = signSessionToken({ userId: userRecord.id, email: userRecord.email });
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { password: _password, ...safeUser } = userRecord;
-  return { user: safeUser, token };
+  const { password: _password, googleId: _googleId, ...safeUser } = userRecord;
+  return { user: { ...safeUser, hasPassword: Boolean(_password) }, token };
+}
+
+export interface GoogleAccountInput {
+  googleId: string;
+  email: string;
+  name?: string;
+}
+
+/**
+ * Signs in (or transparently registers) a user authenticated by Google.
+ * Existing local accounts with the same Google-verified email are linked by storing the
+ * Google subject id; otherwise a passwordless account is created.
+ */
+export async function loginWithGoogleAccount(
+  input: GoogleAccountInput
+): Promise<{ user: User; token: string }> {
+  const googleId = input.googleId.trim();
+  const email = input.email.toLowerCase().trim();
+  if (!googleId || !email) {
+    throw new ValidationError("Perfil de Google incompleto");
+  }
+
+  let userRecord = await prisma.user.findUnique({ where: { googleId } });
+
+  if (!userRecord) {
+    const existingByEmail = await prisma.user.findUnique({ where: { email } });
+    if (existingByEmail) {
+      userRecord = await prisma.user.update({
+        where: { id: existingByEmail.id },
+        data: { googleId },
+      });
+    } else {
+      const now = new Date();
+      try {
+        userRecord = await prisma.user.create({
+          data: {
+            email,
+            name: input.name?.trim() || email.split("@")[0],
+            googleId,
+            termsAcceptedAt: now,
+            cookiePolicyAcceptedAt: now,
+          },
+        });
+      } catch {
+        // A concurrent callback may have created the account first; adopt the winning row.
+        const raced =
+          (await prisma.user.findUnique({ where: { googleId } })) ??
+          (await prisma.user.findUnique({ where: { email } }));
+        if (!raced) {
+          throw new ConflictError("No se pudo completar el inicio de sesión con Google");
+        }
+        userRecord = raced.googleId
+          ? raced
+          : await prisma.user.update({ where: { id: raced.id }, data: { googleId } });
+      }
+    }
+  }
+
+  const token = signSessionToken({ userId: userRecord.id, email: userRecord.email });
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { password: _password, googleId: _googleId, ...safeUser } = userRecord;
+  return { user: { ...safeUser, hasPassword: Boolean(_password) }, token };
 }
 
 export interface PasswordResetRequestResult {
@@ -212,7 +280,7 @@ export async function deleteUserAccount(userId: number, password: string): Promi
     throw new NotFoundError("Usuario no encontrado");
   }
 
-  const isPasswordValid = await verifyPassword(password, user.password);
+  const isPasswordValid = user.password ? await verifyPassword(password, user.password) : true;
   if (!isPasswordValid) {
     throw new UnauthorizedError("Contraseña incorrecta");
   }
