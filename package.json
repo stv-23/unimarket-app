@@ -28,7 +28,7 @@
     "ai": "^7.1.18",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.8.0",
-    "cookie": "^1.0.2",
+    "cookie": "^2.0.2",
     "dotenv": "^17.2.3",
     "jsonwebtoken": "^9.0.2",
     "next": "^16.0.7",
