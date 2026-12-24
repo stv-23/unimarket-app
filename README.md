@@ -56,7 +56,7 @@ unimarket/
 - **Base de datos**: PostgreSQL + Prisma ORM 7 (`@prisma/adapter-pg`, conexión vía `DATABASE_URL` / `DATABASE_URL_POOLED`)
 - **Validación**: Zod v4
 - **Seguridad**: `bcryptjs` (12 rondas), `jsonwebtoken` + Web Crypto HS256, cabeceras CSP/HSTS
-- **Integraciones**: Cloudinary (imágenes), SMTP con Nodemailer (correos, con Resend como respaldo opcional), Web Push (`web-push`), Vercel AI SDK + OpenAI
+- **Integraciones**: Cloudinary (imágenes), Resend (correos, con SMTP/Nodemailer como respaldo), Web Push (`web-push`), Vercel AI SDK + OpenAI
 
 ---
 

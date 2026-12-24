@@ -11,6 +11,15 @@ interface EmailMessage {
 }
 
 let smtpTransporter: Transporter | null = null;
+let resendClient: Resend | null = null;
+
+function getResendClient(): Resend | null {
+  if (!env.resendApiKey) return null;
+  if (!resendClient) {
+    resendClient = new Resend(env.resendApiKey);
+  }
+  return resendClient;
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -41,11 +50,11 @@ function getSmtpTransporter(): Transporter | null {
 }
 
 /**
- * True when a real email provider (SMTP or Resend) is configured.
+ * True when a real email provider (Resend or SMTP) is configured.
  * Placeholder credentials from env.example are ignored and count as unconfigured.
  */
 export function isEmailDeliveryConfigured(): boolean {
-  return env.smtp.isConfigured || Boolean(env.resendApiKey);
+  return Boolean(env.resendApiKey) || env.smtp.isConfigured;
 }
 
 function logDevEmailFallback(message: EmailMessage): void {
@@ -57,59 +66,76 @@ function logDevEmailFallback(message: EmailMessage): void {
   });
 }
 
-async function sendEmail(message: EmailMessage): Promise<void> {
-  const transporter = getSmtpTransporter();
+async function sendViaResend(client: Resend, message: EmailMessage): Promise<void> {
+  const { error } = await client.emails.send({
+    from: env.resendFromEmail,
+    to: message.to,
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+  });
 
-  if (transporter) {
+  if (error) {
+    throw new Error(`Resend rejected the message: ${error.name}: ${error.message}`);
+  }
+}
+
+async function sendViaSmtp(transporter: Transporter, message: EmailMessage): Promise<void> {
+  await transporter.sendMail({
+    from: env.smtp.from,
+    to: message.to,
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+  });
+}
+
+/**
+ * Provider resolution chain: Resend (primary) -> SMTP (fallback) -> dev console logging.
+ * Any delivery failure is logged; outside production the caller gets a thrown error so
+ * password recovery can hand back a usable dev link instead of a silently lost email.
+ */
+async function sendEmail(message: EmailMessage): Promise<void> {
+  const failures: string[] = [];
+
+  const resend = getResendClient();
+  if (resend) {
     try {
-      await transporter.sendMail({
-        from: env.smtp.from,
-        to: message.to,
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-      });
+      await sendViaResend(resend, message);
       return;
     } catch (error) {
-      console.error("SMTP email delivery error:", error);
-      logDevEmailFallback(message);
-      throw new AppError(
-        "No se pudo enviar el correo. Inténtalo de nuevo en unos minutos.",
-        502,
-        "EMAIL_DELIVERY_FAILED"
-      );
-    }
-  }
-
-  if (env.resendApiKey) {
-    const resend = new Resend(env.resendApiKey);
-    const { error } = await resend.emails.send({
-      from: env.resendFromEmail,
-      to: message.to,
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
-    });
-
-    if (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
       console.error("Resend email delivery error:", error);
-      logDevEmailFallback(message);
-      throw new AppError(
-        "No se pudo enviar el correo. Inténtalo de nuevo en unos minutos.",
-        502,
-        "EMAIL_DELIVERY_FAILED"
-      );
     }
-    return;
   }
 
-  // Development fallback: makes password recovery testable without an email provider.
+  const transporter = getSmtpTransporter();
+  if (transporter) {
+    try {
+      await sendViaSmtp(transporter, message);
+      return;
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
+      console.error("SMTP email delivery error:", error);
+    }
+  }
+
+  // Development fallback: makes password recovery testable without a working provider.
   if (!env.isProduction) {
     logDevEmailFallback(message);
-    return;
+    // No provider was even configured: treat the console output as the delivery.
+    if (failures.length === 0) return;
   }
 
-  throw new AppError("El servicio de correo no está configurado", 503, "SERVICE_UNAVAILABLE");
+  if (failures.length === 0) {
+    throw new AppError("El servicio de correo no está configurado", 503, "SERVICE_UNAVAILABLE");
+  }
+
+  throw new AppError(
+    "No se pudo enviar el correo. Inténtalo de nuevo en unos minutos.",
+    502,
+    "EMAIL_DELIVERY_FAILED"
+  );
 }
 
 export async function sendVerificationCodeEmail(email: string, code: string): Promise<void> {

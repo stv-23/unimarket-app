@@ -53,7 +53,8 @@ export const env = {
     return looksLikePlaceholder(key) ? "" : key;
   },
   get resendFromEmail(): string {
-    return optionalEnv("RESEND_FROM_EMAIL", "UniMarket <onboarding@resend.dev>");
+    const from = optionalEnv("RESEND_FROM_EMAIL");
+    return from && !looksLikePlaceholder(from) ? from : "UniMarket <onboarding@resend.dev>";
   },
   get smtp(): {
     host: string;
