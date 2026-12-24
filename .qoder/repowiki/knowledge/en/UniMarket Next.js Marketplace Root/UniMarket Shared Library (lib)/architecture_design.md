@@ -1,8 +1,0 @@
-Flat package imported directly by consumers rather than re-exported through a barrel; children are organized by concern:
-- `prisma.ts` is the single entry point for database access — it instantiates a `PrismaClient` with the `@prisma/adapter-pg` adapter against `DATABASE_URL_POOLED` (falling back to `DATABASE_URL`) and caches it on `globalThis` so every server module shares one connection pool; query logging is restricted to non-production.
-- `types.ts` defines shared domain DTOs (`User`, `Product`, `Order`, `Message`) that services, validators, and route handlers import as the single source of truth.
-- `config/env.ts` exposes typed getters (`jwtSecret`, `smtp`, `resendApiKey`, `cloudinary`, `vapid`, `upstashRedis`, …) that fail-closed via `requireEnv`; services read these instead of accessing `process.env` directly.
-- `services/` holds server-side logic (auth, order, product, email, push, support); services compose cross-service side effects (e.g. `product.service.deleteProduct` calls `media.service.deleteCloudinaryImageByUrl`) and throw typed errors from `http/errors` (`NotFoundError`, `ForbiddenError`, `ValidationError`).
-- `validation/` provides Zod schemas and helpers returning `string | null` error messages, paired with shared field-input CSS classes from `form.ts`.
-- Client-only code uses the `'use client'` directive at the top of each file (`useDebouncedValue.ts`, `useNotifications.ts`); push notifications additionally go through the thin `pushNotifications.ts` barrel.
-- Because the runtime DB is PostgreSQL, text-search filters pass `mode: "insensitive"` explicitly on `contains` clauses (e.g. `product.service.listProducts`) to preserve case-insensitive matching.

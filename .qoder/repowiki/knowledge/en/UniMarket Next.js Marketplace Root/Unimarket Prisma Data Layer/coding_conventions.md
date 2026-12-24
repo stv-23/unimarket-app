@@ -1,3 +1,0 @@
-- Primary keys use `Int @id @default(autoincrement())` across all models.
-- Timestamp fields use `DateTime @default(now())` for creation time and `@updatedAt` for modification time where applicable.
-- Foreign key relations are declared explicitly with `@relation(fields: [...], references: [...])` rather than relying on implicit naming conventions.

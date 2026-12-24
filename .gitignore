@@ -40,6 +40,9 @@ yarn-error.log*
 # netlify
 .netlify
 
+# qoder generated docs
+.qoder/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

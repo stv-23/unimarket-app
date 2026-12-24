@@ -1,1 +1,0 @@
-Cross-cutting library that wires Prisma, typed domain DTOs, environment config, validation schemas, server services, and client-only React hooks consumed uniformly by routes and UI components.

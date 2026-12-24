@@ -1,3 +1,0 @@
-- Absolute imports use the `@/` alias pointing at the project root, configured in both `tsconfig.json` and `vitest.config.ts`.
-- Route protection is centralized in `proxy.ts` via `PROTECTED_PREFIXES` and `AUTH_REDIRECT_PREFIXES` rather than per-route checks.
-- Security headers (HSTS, CSP, X-Frame-Options, etc.) are declared once in `next.config.ts` and applied to all routes.

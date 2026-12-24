@@ -1,7 +1,0 @@
-- Every component that uses React hooks or Next.js router/navigation is declared with the `'use client'` directive at the top of the file.
-- Context providers export both a `<XxxProvider>` wrapper and a `useXxx()` hook that throws an explicit error when used outside its provider scope.
-- UI primitives accept a `className?: string` prop that is concatenated onto the base class string so callers can override styles.
-- Variant-driven styling is implemented via a `const VARIANT_CLASSES` / `SIZE_MAP` lookup object keyed by a union literal (e.g. `primary | success | danger | neutral`, `sm | md | lg`).
-- All icons are exported as named functions from `ui/Icons.tsx` that spread `{...props}` onto the root `<svg>`, giving them a uniform `IconProps` signature.
-- API mutations call `fetch('/api/...')` directly from the client, wrap results in `toast.success` / `toast.error`, and gate unauthenticated actions by redirecting to `/auth/login?redirect=...` via `next/navigation`'s `router.push`.
-- Presentational components return `null` when their data is empty (e.g. `FieldError` when `message` is falsy, `MissingRequirements` when `items.length === 0`) instead of rendering an empty container.

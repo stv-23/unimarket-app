@@ -1,1 +1,0 @@
-Next.js App Router root layer providing the global layout, client-side marketing landing page, Tailwind v4 dark theme tokens, and PWA manifest with app shortcuts.

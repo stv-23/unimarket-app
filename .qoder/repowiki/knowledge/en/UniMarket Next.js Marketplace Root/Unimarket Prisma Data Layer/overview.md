@@ -1,1 +1,0 @@
-Defines the Unimarket PostgreSQL schema, versioned migrations, and a seed script that populates default categories using the generated Prisma client.
